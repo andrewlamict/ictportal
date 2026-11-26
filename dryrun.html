@@ -1,0 +1,3260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dry-Run Tracer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@600;700&display=swap">
+<style>
+/* Concept: the same bright lab bench as the Pseudocode Lab, with a "dry-run" console: one dark code screen, a big amber STEP key, and a paper trace table that fills in row by row. */
+:root{
+  --bg:#eaf0f6; --surface:#ffffff; --ink:#0f1c2e; --muted:#566a82; --line:#d3dce8;
+  --brand:#0b2545; --key:#f5b301; --key-ink:#2b1d00; --key-edge:#c98f00;
+  --go:#15935a; --go-ink:#ffffff; --stop:#c8302f; --blue:#1f6fd0;
+  --code-bg:#0e1a2c; --code-ink:#e6edf7; --code-dim:#5f7491; --code-line:#1b2b44; --caret:#ffd166;
+  --k-ctl:#7cc4ff; --k-io:#ffd166; --k-log:#c9a7ff; --k-str:#8fe3a8; --k-num:#ffab70; --k-com:#6c819e; --k-arrow:#ffd166; --k-op:#9fb6d2; --k-fn:#9be3ff;
+  --cur-bg:rgba(46,229,157,.22); --cur-bar:#2ee59d; --done-bg:rgba(124,196,255,.13);
+  --out-bg:#0a1322; --out-ink:#dce6f3; --out-in:#8fe3a8; --out-err:#ff8f8f; --out-info:#7f93ad;
+  --chg:#fff0b3; --chg-ink:#4a3300; --head:#eef3f9; --row-cur:#e6f6ee;
+  --shadow:0 1px 2px rgba(15,28,46,.06),0 8px 24px rgba(15,28,46,.07);
+  --disp:"Sora","IBM Plex Sans",system-ui,sans-serif; --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#08111e; --surface:#101c2e; --ink:#e7eef8; --muted:#93a6bd; --line:#223450;
+  --brand:#0b2545; --code-bg:#0a1424; --code-line:#16253c; --out-bg:#060d18;
+  --chg:#5a4500; --chg-ink:#ffe9a6; --head:#16253b; --row-cur:#0f3025;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#08111e; --surface:#101c2e; --ink:#e7eef8; --muted:#93a6bd; --line:#223450;
+  --brand:#0b2545; --code-bg:#0a1424; --code-line:#16253c; --out-bg:#060d18;
+  --chg:#5a4500; --chg-ink:#ffe9a6; --head:#16253b; --row-cur:#0f3025;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);padding-block:0 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,select,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:22px 0 14px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--brand);display:grid;place-items:center;flex:none;box-shadow:var(--shadow)}
+.logo svg{width:24px;height:24px}
+h1{font:700 24px/1.15 var(--disp);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+.nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.badge{font:600 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--surface);text-decoration:none}
+.badge:hover{border-color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:clip;min-width:0}
+.card>h2{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.setup{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:transparent;padding:0 16px;height:40px;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.field{display:flex;align-items:center;gap:8px;min-width:0}
+.field label{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+select,.field input{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 12px;max-width:100%;min-width:0}
+select{cursor:pointer;padding-right:30px}
+.field input{width:210px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.left,.side{display:grid;gap:18px;min-width:0}
+@media (max-width:960px){.main{grid-template-columns:minmax(0,1fr)}.stepbar{position:sticky;bottom:0;z-index:6;box-shadow:0 -6px 14px rgba(0,0,0,.12)}}
+.side{display:grid;gap:18px;min-width:0}
+/* code */
+.editor{display:flex;height:min(40vh,340px);min-height:220px;background:var(--code-bg);position:relative}
+.gut{flex:none;width:52px;overflow:hidden;padding:14px 8px 14px 0;text-align:right;font:400 13px/22px var(--mono);color:var(--code-dim);background:var(--code-bg);border-right:1px solid var(--code-line);user-select:none}
+.gut div{height:22px;position:relative}
+.gut div.cur{color:#06281a;background:var(--cur-bar);font-weight:700;border-radius:0 4px 4px 0}
+.gut div.cur::before{content:"▶";position:absolute;left:3px;font-size:10px;top:0}
+.gut div.err{color:#fff;background:var(--stop);border-radius:0 4px 4px 0}
+.codewrap{position:relative;flex:1;min-width:0}
+#hl,#code{position:absolute;inset:0;margin:0;padding:14px 16px 14px 14px;font:400 14px/22px var(--mono);white-space:pre;tab-size:4;-moz-tab-size:4;border:0}
+#hl{overflow:hidden;pointer-events:none;color:var(--code-ink)}
+#hl .l{height:22px}
+#hl .l.done{background:var(--done-bg);margin-left:-14px;padding-left:14px;margin-right:-16px}
+#hl .l.cur{background:var(--cur-bg);box-shadow:inset 3px 0 0 var(--cur-bar);margin-left:-14px;padding-left:14px;margin-right:-16px}
+#hl .l.err{background:rgba(200,48,47,.3);box-shadow:inset 3px 0 0 var(--stop);margin-left:-14px;padding-left:14px;margin-right:-16px}
+#code{background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--caret);resize:none;outline:none;overflow:auto}
+#code::selection{background:rgba(124,196,255,.35);-webkit-text-fill-color:transparent}
+.t-ctl{color:var(--k-ctl);font-weight:700}.t-io{color:var(--k-io);font-weight:700}.t-log{color:var(--k-log);font-weight:600}.t-fn{color:var(--k-fn)}
+.t-str{color:var(--k-str)}.t-num{color:var(--k-num)}.t-com{color:var(--k-com);font-style:italic}.t-arrow{color:var(--k-arrow);font-weight:700}.t-op{color:var(--k-op)}.t-bool{color:var(--k-num);font-weight:600}
+/* step bar */
+.stepbar{background:var(--surface);display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--code-line);background:var(--surface)}
+.btn{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.step{background:var(--key);border-color:var(--key-edge);color:var(--key-ink);font-size:17px;padding:0 26px;box-shadow:0 3px 0 var(--key-edge)}
+.btn.step:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.btn.play[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:#fff}
+.stat{margin-left:auto;font:600 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:4px 12px;border:1px solid var(--line);color:var(--muted)}
+.stat.run{color:#fff;background:var(--go);border-color:var(--go)}
+.stat.wait{color:var(--key-ink);background:var(--key);border-color:var(--key-edge)}
+.stat.err{color:#fff;background:var(--stop);border-color:var(--stop)}
+.stat.done{color:var(--go);border-color:var(--go)}
+.speed{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.speed select{height:36px;font-size:13px}
+.kbhint{width:100%;color:var(--muted);font-size:12.5px}
+.kbhint kbd{font:500 11.5px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:var(--bg)}
+/* explain */
+.explain{padding:14px 16px 16px;display:grid;gap:8px}
+.explain .ln{font:500 14px/1.5 var(--mono);background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:8px 12px;overflow-x:auto;white-space:pre}
+.explain .ln b{color:var(--cur-bar)}
+.explain .note{font:600 15px/1.45 var(--font);color:var(--ink);overflow-wrap:anywhere}
+.explain .next{font-size:13.5px;color:var(--muted)}
+.explain .next b{color:var(--ink)}
+.explain.error .note{color:var(--stop)}
+.explain .hint{font-size:13.5px;color:var(--muted)}
+/* variables */
+.vars{padding:12px 16px 16px;display:grid;gap:14px;max-height:340px;overflow:auto}
+.vars .none{color:var(--muted);font-size:14px;margin:0}
+.frame{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.frame>h3{margin:0;padding:6px 12px;font:600 12px var(--mono);letter-spacing:.04em;background:var(--head);color:var(--muted);border-bottom:1px solid var(--line)}
+.frame .body{padding:10px 12px;display:grid;gap:10px}
+.var{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.var b{font:600 14px var(--mono)}
+.var .eq{color:var(--muted)}
+.var .val{font:500 14px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:1px 10px;overflow-wrap:anywhere}
+.var .val.chg,.cell.chg span{background:var(--chg);color:var(--chg-ink);border-color:#e0b100}
+.var .ty{font:500 11px var(--mono);color:var(--muted)}
+.arr{display:grid;gap:6px;min-width:0}
+.arr .cells{display:flex;overflow-x:auto;padding-bottom:4px}
+.cell{flex:none;min-width:46px;text-align:center;font:500 14px var(--mono);border:1px solid var(--line);margin-left:-1px}
+.cell i{display:block;font:500 11px var(--mono);font-style:normal;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line);padding:1px 6px}
+.cell span{display:block;padding:3px 8px;min-height:28px}
+.cell.empty span{color:var(--muted)}
+/* output */
+.out{background:var(--out-bg);color:var(--out-ink);font:400 14px/1.6 var(--mono);height:min(24vh,200px);min-height:110px;overflow:auto;padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.out .in{color:var(--out-in)}.out .empty{color:var(--out-info)}
+.inrow{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--out-bg);border-top:1px solid #182740}
+.inrow label{font:600 12px var(--mono);color:var(--key);white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.inrow input{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid #2a3f5f;background:#0e1a2c;color:#fff;padding:0 12px;font:500 15px var(--mono)}
+.inrow button{height:40px;border-radius:10px;border:0;background:var(--key);color:var(--key-ink);font-weight:700;padding:0 16px;cursor:pointer}
+/* trace table */
+.tracecard{margin-top:0}
+.ttools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ttools label{display:inline-flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.ttools .btn{height:36px;font-size:13px;padding:0 12px}
+.twrap{overflow:auto;max-height:min(40vh,340px);min-height:120px}
+table.trace{border-collapse:separate;border-spacing:0;font:500 13.5px var(--mono);min-width:100%}
+table.trace th{position:sticky;top:0;z-index:1;background:var(--head);text-align:left;padding:8px 12px;border-bottom:2px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;font-weight:700}
+table.trace td{padding:6px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;min-width:44px}
+table.trace td.n,table.trace td.l{color:var(--muted);text-align:right}
+table.trace td.chg{background:var(--chg);color:var(--chg-ink);font-weight:700}
+table.trace td.same{color:var(--muted)}
+table.trace td.note{font:400 13px var(--font);min-width:220px;color:var(--ink)}
+table.trace td.o{background:transparent;color:var(--ink);font-weight:700}
+table.trace tr.cur td{background:var(--row-cur)}
+table.trace tr.cur td.chg{background:var(--chg)}
+table.trace mark{background:var(--chg);color:var(--chg-ink);padding:0 2px;border-radius:3px}
+table.trace td.chg mark{background:#ffd54a;color:#3b2a00}
+.emptytrace{padding:22px 16px;color:var(--muted)}
+/* help */
+details.help{margin-top:18px}
+details.help>summary{cursor:pointer;font:600 16px var(--disp);padding:14px 18px;list-style:none;display:flex;align-items:center;gap:10px}
+details.help>summary::-webkit-details-marker{display:none}
+details.help>summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+details.help[open]>summary::after{transform:rotate(-135deg)}
+.helpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:4px 18px 20px;color:var(--ink)}
+.helpgrid h3{margin:0 0 4px;font:600 14px var(--font)}
+.helpgrid p,.helpgrid li{margin:0;font-size:13.5px;color:var(--muted)}
+.helpgrid ul{margin:0;padding-left:18px}
+.helpgrid code{font:500 12.5px var(--mono);color:var(--ink)}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--code-line);background:var(--surface)}
+.btn.small{height:38px;font-size:14px;padding:0 14px}
+.fixmsg{padding:10px 14px 12px;border-top:1px solid var(--line);background:var(--head);font-size:14px}
+.fixmsg ul{margin:6px 0 8px;padding-left:20px}
+.fixmsg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.fixmsg .btn{height:34px;font-size:13px;padding:0 12px}
+.fixmsg.warn{background:var(--chg);color:var(--chg-ink)}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--head)}
+.tabs button{flex:1;border:0;background:transparent;height:46px;font-weight:600;cursor:pointer;color:var(--muted);display:inline-flex;gap:8px;align-items:center;justify-content:center;border-bottom:3px solid transparent}
+.tabs button svg{width:16px;height:16px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--key);background:var(--surface)}
+.boxes{padding:16px;display:grid;gap:18px;min-height:150px;max-height:min(46vh,420px);overflow:auto}
+.boxes .none{color:var(--muted);margin:0}
+.boxes .cap{color:var(--muted);font-size:13px;margin:0}
+.bframe>h3{margin:0 0 8px;font:600 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.bgrid{display:flex;flex-wrap:wrap;gap:16px 20px;align-items:flex-start}
+.vb{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+.vb .tag{font:700 13px var(--mono);color:var(--brand);background:var(--key);border-radius:6px 6px 0 0;padding:2px 10px;align-self:flex-start;margin-bottom:-5px;position:relative;z-index:1;color:var(--key-ink)}
+.vb .bx{min-width:72px;min-height:54px;border:3px solid var(--brand);border-radius:10px;background:var(--surface);display:grid;place-items:center;padding:8px 14px;font:700 20px var(--mono);overflow-wrap:anywhere;text-align:center;box-shadow:3px 3px 0 var(--line)}
+.vb .bx.chg{background:var(--chg);color:var(--chg-ink);animation:pop .45s ease-out}
+.vb .ty{font:500 11px var(--mono);color:var(--muted)}
+.vb .cells{display:flex;overflow-x:auto;max-width:100%;padding-bottom:2px}
+.vb .c{flex:none;min-width:54px;border:3px solid var(--brand);margin-left:-3px;background:var(--surface);text-align:center}
+.vb .c:first-child{margin-left:0;border-radius:10px 0 0 10px}
+.vb .c:last-child{border-radius:0 10px 10px 0}
+.vb .c:only-child{border-radius:10px}
+.vb .c i{display:block;font:600 11px var(--mono);font-style:normal;color:var(--muted);background:var(--head);border-bottom:2px solid var(--line);padding:1px 6px}
+.vb .c b{display:block;font:700 18px var(--mono);padding:8px 10px;min-height:42px}
+.vb .c.chg b{background:var(--chg);color:var(--chg-ink);animation:pop .45s ease-out}
+.vb .c.empty b{color:var(--muted);font-weight:400}
+.vb table.g{border-collapse:collapse}
+.vb table.g th{font:600 11px var(--mono);color:var(--muted);background:var(--head);padding:2px 8px;border:2px solid var(--line)}
+.vb table.g td{border:3px solid var(--brand);min-width:54px;text-align:center;font:700 18px var(--mono);padding:8px 10px}
+.vb table.g td.chg{background:var(--chg);color:var(--chg-ink);animation:pop .45s ease-out}
+.vb .gwrap{overflow-x:auto;max-width:100%}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.inputsbox{padding:10px 14px}
+.inputsbox .field{flex-wrap:wrap}
+.inputsbox input{flex:1;min-width:140px;width:auto}
+.overlay{position:fixed;inset:0;background:rgba(6,13,24,.7);display:grid;place-items:center;padding:16px;z-index:50}
+.dlg{background:var(--surface);border-radius:16px;padding:20px;max-width:420px;width:100%;display:grid;gap:12px;box-shadow:var(--shadow);justify-items:center;text-align:center}
+.dlg h3{margin:0;font:600 18px var(--disp)}
+.dlg img{max-width:100%;max-height:34vh;border-radius:10px;border:1px solid var(--line)}
+.dlg .bar{width:100%;height:10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.dlg .bar i{display:block;height:100%;width:0;background:var(--key);transition:width .2s}
+.dlg p{margin:0;color:var(--muted);font-size:14px}
+.inbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;background:var(--key);border-top:2px solid var(--key-edge);color:var(--key-ink)}
+.inbar label{font:700 14px var(--font);flex:1 1 100%}
+.inbar input{flex:1;min-width:0;height:44px;border-radius:10px;border:2px solid var(--key-edge);background:#fff;color:#111;padding:0 12px;font:600 16px var(--mono)}
+.inbar button{height:44px;border-radius:10px;border:0;background:var(--brand);color:#fff;font-weight:700;padding:0 20px;cursor:pointer}
+.inbar .inhint{flex:1 1 100%;margin:0;font-size:13px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #4aa3ff;outline-offset:2px}
+footer{margin-top:26px;color:var(--muted);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:560px){.nav{margin-left:0}.field input{width:150px}.stat{margin-left:0}.btn.step{padding:0 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#f5b301" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16"/><path d="M5 5h10l-2 3.5L15 12H5"/><path d="M12 17l3 3 5-6"/></svg></div>
+    <div>
+      <h1>Dry-Run Tracer</h1>
+      <p class="sub">Run a program one line at a time and watch it work.</p>
+    </div>
+    <nav class="nav" aria-label="Related pages">
+      <a class="badge" href="index.html#concepts-book-d">&larr; ICT Portal</a>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="left">
+    <section class="card" aria-label="Program">
+      <div class="setup">
+        <div class="seg" role="group" aria-label="Language">
+          <button type="button" id="lg-pseudo" aria-pressed="true">Pseudocode</button>
+          <button type="button" id="lg-py" aria-pressed="false">Python</button>
+        </div>
+        <div class="field"><label for="ex">Example</label><select id="ex" aria-label="Load an example"></select></div>
+      </div>
+      <div class="editor">
+        <div class="gut" id="gut" aria-hidden="true"></div>
+        <div class="codewrap">
+          <pre id="hl" aria-hidden="true"></pre>
+          <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Program code"></textarea>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="btn small" id="scanbtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1l1-1.5h5l1 1.5h1A1.5 1.5 0 0 1 14 5.5v6A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/><circle cx="8" cy="8.3" r="2.4"/></svg>Scan code from a photo</button>
+        <button class="btn small" id="fixbtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 11.5 4.5l2 2L5 15H3z"/><path d="M10 6l2 2"/></svg>Fix my code</button>
+        <input type="file" id="photo" accept="image/*" hidden>
+      </div>
+      <div class="fixmsg" id="fixmsg" hidden></div>
+      <div class="inbar" id="inform" hidden>
+        <label for="inval" id="inlab">Input</label>
+        <input id="inval" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type the input value" placeholder="Type here, then press Enter">
+        <button type="button" id="inbtn">Enter</button>
+        <p class="inhint" id="inhint">You can give several values at once, separated by commas, for example <b>3, 5</b>.</p>
+      </div>
+      <div class="stepbar">
+        <button class="btn step" id="step" type="button" title="Run the green line (right arrow or space)">Step<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 2.5 11.5 8l-6 5.5z"/></svg></button>
+        <button class="btn play" id="play" type="button" aria-pressed="false" title="Run one line every second"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12l10-6z"/></svg><span id="playlbl">Auto</span></button>
+        <button class="btn" id="back" type="button" title="Go back one step (left arrow)"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M10.5 2.5 4.5 8l6 5.5z"/></svg>Back</button>
+        <button class="btn" id="reset" type="button" title="Start again"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5V5.5h3"/></svg>Restart</button>
+        <button class="btn" id="end" type="button" title="Run the rest of the program"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5 8 8l-6 5.5zM8 2.5 14 8l-6 5.5z"/></svg>Run to end</button>
+        <span class="stat" id="stat">Ready</span>
+      </div>
+    </section>
+      <section class="card" aria-label="What happened">
+        <h2>What just happened</h2>
+        <div class="explain" id="explain"></div>
+      </section>
+    </div>
+    <div class="side">
+      <section class="card tracecard" aria-label="Trace table">
+        <h2>Trace table</h2>
+        <div class="ttools">
+          <label><input type="checkbox" id="onlychg"> Show only the values that changed</label>
+        </div>
+        <div class="twrap" id="twrap"></div>
+      </section>
+      <section class="card" aria-label="Output and variables">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-out" aria-selected="true" aria-controls="pane-out">Output</button>
+          <button type="button" role="tab" id="tab-boxes" aria-selected="false" aria-controls="pane-boxes"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Variable boxes</button>
+        </div>
+        <div id="pane-out" role="tabpanel" aria-labelledby="tab-out">
+          <div class="out" id="out" role="log" aria-live="polite"></div>
+        </div>
+        <div id="pane-boxes" role="tabpanel" aria-labelledby="tab-boxes" hidden>
+          <div class="boxes" id="boxes"></div>
+        </div>
+      </section>
+      <div class="inputsbox card">
+        <div class="field"><label for="inputs">Input values</label><input id="inputs" type="text" placeholder="optional: type them first, e.g. 72, 65" autocomplete="off" spellcheck="false" aria-label="Input values typed before running, separated by commas"></div>
+      </div>
+    </div>
+  </main>
+
+  <details class="card help">
+    <summary>How to use this tracer</summary>
+    <div class="helpgrid">
+      <div><h3>Step by step</h3><p>The <b>green line</b> runs next. Press <b>Step</b> (or the right arrow key) to run it. <b>Back</b> goes one step back. Click a row of the trace table to jump to that step.</p></div>
+      <div><h3>Trace table</h3><p>Each row is one line that ran. Each value is what the variable holds <i>after</i> that line. Yellow means it just changed.</p></div>
+      <div><h3>Variable boxes</h3><p>Open the <b>Variable boxes</b> tab to see each variable as a box in memory. Lists and arrays become rows of boxes, and a list of lists becomes a grid.</p></div>
+      <div><h3>Scan a photo</h3><p>Press <b>Scan code from a photo</b>, take a picture of printed or neat handwritten code, and the text is read inside your browser (the picture is not uploaded). Mistakes such as a missing <code>then</code>, <code>:</code> or bracket are fixed for you. Always check the result.</p></div>
+      <div><h3>Input values</h3><p>If the program uses <code>Input</code> or <code>input()</code>, type the values in the Input box (separated by commas) or wait for the page to ask.</p></div>
+      <div><h3>Limits</h3><p>At most 5,000 steps. Pseudocode has 1D arrays (positions start at 1). Python supports lists, lists of lists, dictionaries and functions. Classes and try/except are not included. In the editor, press Esc then Tab to leave the box.</p></div>
+    </div>
+  </details>
+  <footer>Dry-Run Tracer · ICT Portal</footer>
+</div>
+
+<div class="overlay" id="scan" role="dialog" aria-modal="true" aria-labelledby="scantitle" hidden>
+  <div class="dlg">
+    <h3 id="scantitle">Reading your photo…</h3>
+    <img id="scanimg" alt="Your photo">
+    <div class="bar"><i id="scanbar"></i></div>
+    <p id="scanmsg">Starting…</p>
+    <button class="btn" id="scancancel" type="button">Cancel</button>
+  </div>
+</div>
+<script>
+class PseudoError extends Error{constructor(m,line){super(m);this.line=line==null?null:line}}
+class StopSignal extends Error{}
+class PArr{constructor(){this.a=[]}}
+const TICK={tick:1};
+const MAX_STEPS=3000000;
+
+function show(v){
+  if(v===undefined)return '_';
+  if(v instanceof PArr)return '['+v.a.map(show).join(', ')+']';
+  if(typeof v==='boolean')return v?'True':'False';
+  if(typeof v==='number'){
+    if(Number.isInteger(v))return String(v);
+    return String(parseFloat(v.toPrecision(12)));
+  }
+  return String(v);
+}
+function typeName(v){return v instanceof PArr?'an array':typeof v==='number'?'a number':typeof v==='string'?'text':'True/False'}
+
+/* ---- text helpers ---- */
+function stripComment(s){
+  let q=null;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){if(c===q)q=null;continue}
+    if(c==='"'||c==="'"){q=c;continue}
+    if(c==='#')return s.slice(0,i);
+    if(c==='/'&&s[i+1]==='/')return s.slice(0,i);
+  }
+  return s;
+}
+function normArrows(s){
+  let q=null,out='';
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){out+=c;if(c===q)q=null;continue}
+    if(c==='"'||c==="'"){q=c;out+=c;continue}
+    if(c==='<'&&s[i+1]==='-'){out+='←';i++;continue}
+    if(c===':'&&s[i+1]==='='){out+='←';i++;continue}
+    out+=c;
+  }
+  return out;
+}
+function splitTop(s,sep){
+  const parts=[];let depth=0,q=null,cur='';
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){cur+=c;if(c===q)q=null;continue}
+    if(c==='"'||c==="'"){q=c;cur+=c;continue}
+    if(c==='('||c==='['||c==='{')depth++;
+    if(c===')'||c===']'||c==='}')depth--;
+    if(c===sep&&depth===0){parts.push(cur);cur='';continue}
+    cur+=c;
+  }
+  parts.push(cur);
+  return parts;
+}
+function findTop(s,ch){
+  let depth=0,q=null;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){if(c===q)q=null;continue}
+    if(c==='"'||c==="'"){q=c;continue}
+    if(c==='('||c==='['||c==='{')depth++;
+    if(c===')'||c===']'||c==='}')depth--;
+    if(c===ch&&depth===0)return i;
+  }
+  return -1;
+}
+function findTopEq(s){ // a lone "=" at top level (not <=, >=, ≠ ...)
+  let depth=0,q=null;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){if(c===q)q=null;continue}
+    if(c==='"'||c==="'"){q=c;continue}
+    if(c==='('||c==='['||c==='{')depth++;
+    if(c===')'||c===']'||c==='}')depth--;
+    if(c==='='&&depth===0&&!'<>!='.includes(s[i-1]||' ')&&s[i+1]!=='=')return i;
+  }
+  return -1;
+}
+
+/* ---- expression tokenizer & parser ---- */
+function tokenize(src,line){
+  const t=[];let i=0;
+  while(i<src.length){
+    const c=src[i];
+    if(/\s/.test(c)){i++;continue}
+    if(c==='"'||c==="'"){
+      let j=i+1;while(j<src.length&&src[j]!==c)j++;
+      if(j>=src.length)throw new PseudoError('The text starting with '+c+' needs a closing '+c+'.',line);
+      t.push({k:'str',v:src.slice(i+1,j)});i=j+1;continue;
+    }
+    if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(src[i+1]||''))){
+      const m=/^\d*\.?\d+/.exec(src.slice(i));t.push({k:'num',v:parseFloat(m[0])});i+=m[0].length;continue;
+    }
+    if(/[A-Za-z_]/.test(c)){
+      const m=/^[A-Za-z_][A-Za-z_0-9]*/.exec(src.slice(i));t.push({k:'id',v:m[0]});i+=m[0].length;continue;
+    }
+    const two=src.slice(i,i+2);
+    if(['<=','>=','<>','!=','=='].includes(two)){t.push({k:'op',v:two==='<>'||two==='!='?'≠':two==='=='?'=':two==='<='?'≤':'≥'});i+=2;continue}
+    if('≤≥≠'.includes(c)){t.push({k:'op',v:c});i++;continue}
+    if('+-*/()[]{},=<>&'.includes(c)){t.push({k:'op',v:c});i++;continue}
+    if(c==='×'){t.push({k:'op',v:'*'});i++;continue}
+    if(c==='÷'){t.push({k:'op',v:'/'});i++;continue}
+    if(c==='←')throw new PseudoError('The ← arrow can only be used once per line, to give a value to a variable.',line);
+    throw new PseudoError('I do not know the symbol "'+c+'".',line);
+  }
+  return t;
+}
+const KW_OP={and:1,or:1,not:1,mod:1,div:1};
+function parseExpr(src,line){
+  const toks=tokenize(src,line);let p=0;
+  const peek=()=>toks[p];
+  const isOp=(v)=>toks[p]&&toks[p].k==='op'&&toks[p].v===v;
+  const isKw=(v)=>toks[p]&&toks[p].k==='id'&&toks[p].v.toLowerCase()===v;
+  const bad=(m)=>new PseudoError(m,line);
+  function or(){let l=and();while(isKw('or')){p++;l={t:'bin',o:'or',l,r:and()}}return l}
+  function and(){let l=not();while(isKw('and')){p++;l={t:'bin',o:'and',l,r:not()}}return l}
+  function not(){if(isKw('not')){p++;return {t:'not',e:not()}}return cmp()}
+  function cmp(){
+    let l=add();
+    while(peek()&&peek().k==='op'&&['=','≠','<','>','≤','≥'].includes(peek().v)){const o=peek().v;p++;l={t:'bin',o,l,r:add()}}
+    return l;
+  }
+  function add(){
+    let l=mul();
+    while(peek()&&peek().k==='op'&&['+','-','&'].includes(peek().v)){const o=peek().v;p++;l={t:'bin',o:o==='&'?'+':o,l,r:mul()}}
+    return l;
+  }
+  function mul(){
+    let l=un();
+    for(;;){
+      if(peek()&&peek().k==='op'&&['*','/'].includes(peek().v)){const o=peek().v;p++;l={t:'bin',o,l,r:un()}}
+      else if(isKw('div')||isKw('mod')){const o=peek().v.toLowerCase();p++;l={t:'bin',o,l,r:un()}}
+      else break;
+    }
+    return l;
+  }
+  function un(){
+    if(isOp('-')){p++;return {t:'neg',e:un()}}
+    if(isOp('+')){p++;return un()}
+    return post();
+  }
+  function post(){
+    let e=prim();
+    while(isOp('[')){p++;const i=or();if(!isOp(']'))throw bad('Add a closing ] after the array position.');p++;e={t:'idx',b:e,i}}
+    return e;
+  }
+  function prim(){
+    const k=peek();
+    if(!k)throw bad('The expression is incomplete. Something is missing after the last symbol.');
+    if(k.k==='num'){p++;return {t:'lit',v:k.v}}
+    if(k.k==='str'){p++;return {t:'lit',v:k.v}}
+    if(k.k==='id'){
+      const lw=k.v.toLowerCase();
+      if(lw==='true'){p++;return {t:'lit',v:true}}
+      if(lw==='false'){p++;return {t:'lit',v:false}}
+      if(KW_OP[lw])throw bad('"'+k.v+'" is used in the wrong place. Check the operator before or after it.');
+      p++;
+      if((lw==='length'||lw==='len')&&isOp('(')){
+        p++;const a=or();if(!isOp(')'))throw bad('Add a closing ) after Length(...).');p++;return {t:'len',e:a};
+      }
+      return {t:'var',n:k.v};
+    }
+    if(k.v==='('){p++;const e=or();if(!isOp(')'))throw bad('A bracket ( is not closed. Add the missing ).');p++;return e}
+    throw bad('I did not expect "'+k.v+'" here.');
+  }
+  if(!toks.length)throw bad('Something is missing: this part is empty.');
+  const e=or();
+  if(p<toks.length){
+    const k=toks[p];
+    throw bad('I did not expect "'+(k.v)+'" here. Check for a missing operator such as + or AND.');
+  }
+  return e;
+}
+
+function lookupVar(env,n){
+  if(env.has(n))return env.get(n);
+  let hint='';
+  const lw=n.toLowerCase();
+  for(const k of env.keys()){if(k.toLowerCase()===lw){hint=' Did you mean "'+k+'"? (Names are case-sensitive.)';break}}
+  throw new PseudoError('"'+n+'" has no value yet. Give it a value with ← or Input before using it.'+hint);
+}
+function needNum(v,what){
+  if(typeof v!=='number')throw new PseudoError(what+' needs numbers, but one side is '+typeName(v)+'.');
+  return v;
+}
+function needBool(v,what){
+  if(typeof v!=='boolean')throw new PseudoError(what+' needs True/False on both sides. Write full comparisons, for example x > 1 AND x < 5.');
+  return v;
+}
+function evalE(n,env){
+  switch(n.t){
+    case 'lit':return n.v;
+    case 'var':return lookupVar(env,n.n);
+    case 'neg':return -needNum(evalE(n.e,env),'Minus');
+    case 'not':return !needBool(evalE(n.e,env),'NOT');
+    case 'len':{const v=evalE(n.e,env);if(v instanceof PArr)return v.a.length;if(typeof v==='string')return v.length;throw new PseudoError('Length needs an array or text.')}
+    case 'idx':{
+      const b=evalE(n.b,env),i=evalE(n.i,env);
+      checkIndex(i);
+      if(b instanceof PArr){
+        const v=b.a[i-1];
+        if(v===undefined){
+          const nm=n.b.t==='var'?n.b.n:'The array';
+          if(i>b.a.length)throw new PseudoError(nm+'['+i+'] does not exist. The array only has '+b.a.length+' item'+(b.a.length===1?'':'s')+'.');
+          throw new PseudoError(nm+'['+i+'] has no value yet.');
+        }
+        return v;
+      }
+      if(typeof b==='string'){
+        if(i>b.length)throw new PseudoError('Position '+i+' is beyond the end of the text (length '+b.length+').');
+        return b[i-1];
+      }
+      throw new PseudoError('Only arrays and text can use [ ]. This is '+typeName(b)+'.');
+    }
+    case 'bin':{
+      if(n.o==='and'){const l=needBool(evalE(n.l,env),'AND');if(!l)return false;return needBool(evalE(n.r,env),'AND')}
+      if(n.o==='or'){const l=needBool(evalE(n.l,env),'OR');if(l)return true;return needBool(evalE(n.r,env),'OR')}
+      const l=evalE(n.l,env),r=evalE(n.r,env);
+      switch(n.o){
+        case '+':if(typeof l==='string'||typeof r==='string'){if(l instanceof PArr||r instanceof PArr)throw new PseudoError('An array cannot be joined with + . Use one item such as A[1].');return show(l)+show(r)}return needNum(l,'+')+needNum(r,'+');
+        case '-':return needNum(l,'Subtraction')-needNum(r,'Subtraction');
+        case '*':return needNum(l,'Multiplication')*needNum(r,'Multiplication');
+        case '/':{needNum(l,'Division');needNum(r,'Division');if(r===0)throw new PseudoError('You cannot divide by zero.');return l/r}
+        case 'div':{needNum(l,'div');needNum(r,'div');if(r===0)throw new PseudoError('You cannot divide by zero.');return Math.trunc(l/r)}
+        case 'mod':{needNum(l,'mod');needNum(r,'mod');if(r===0)throw new PseudoError('You cannot divide by zero (mod 0).');return l%r}
+        default:{
+          const same=typeof l===typeof r&&!(l instanceof PArr)&&!(r instanceof PArr);
+          if(n.o==='='){return same?l===r:false}
+          if(n.o==='≠'){return same?l!==r:true}
+          if(!same||typeof l==='boolean')throw new PseudoError('You cannot compare '+typeName(l)+' with '+typeName(r)+' using '+n.o+'.');
+          return n.o==='<'?l<r:n.o==='>'?l>r:n.o==='≤'?l<=r:l>=r;
+        }
+      }
+    }
+  }
+  throw new PseudoError('Unknown expression.');
+}
+function checkIndex(i){
+  if(typeof i!=='number'||!Number.isInteger(i))throw new PseudoError('An array position must be a whole number, but it is '+show(i)+'.');
+  if(i<1)throw new PseudoError('Array positions start at 1, but this one is '+i+'.');
+}
+function asCond(v){
+  if(typeof v!=='boolean')throw new PseudoError('A condition must be True or False. Use a comparison such as x > 0.');
+  return v;
+}
+
+/* ---- statement parser (indentation based, Book D1 style) ---- */
+function prepare(code){
+  const raw=code.replace(/\r/g,'').split('\n');
+  const L=[];
+  raw.forEach((r,idx)=>{
+    let t=r.replace(/\t/g,'    ');
+    const noC=stripComment(t);
+    if(!noC.trim())return;
+    const ind=noC.length-noC.trimStart().length;
+    L.push({line:idx+1,indent:ind,text:normArrows(noC.trim())});
+  });
+  return L;
+}
+const END_RE=/^(end|endif|end\s+if|endwhile|end\s+while|endfor|end\s+for|enddo|end\s+do|next(\s+\w+)?|endrepeat)$/i;
+function parseProgram(code){
+  const L=prepare(code);const warns=[];
+  if(!L.length)return {stmts:[],warns};
+  let i=0;
+  function lv(text,line){
+    const m=/^([A-Za-z_]\w*)\s*(?:\[(.*)\])?$/s.exec(text.trim());
+    if(!m)throw new PseudoError('This must be a variable name, or an array item such as A[1].',line);
+    if(/^(if|else|for|while|do|repeat|until|input|output|print|display|and|or|not|true|false|mod|div)$/i.test(m[1]))throw new PseudoError('"'+m[1]+'" is a reserved word. Choose another name for the variable.',line);
+    return {n:m[1],i:m[2]!==undefined?parseExpr(m[2],line):null};
+  }
+  function block(ind,parentLine,what){
+    const out=[];
+    while(i<L.length){
+      const ln=L[i];
+      if(ln.indent<ind)break;
+      if(ln.indent>ind)throw new PseudoError('This line is indented more than the line above it. Remove the extra spaces, or put it inside an if / loop.',ln.line);
+      const s=stmt(ind);
+      if(s)out.push(s);
+    }
+    return out;
+  }
+  function body(ind,header,what){
+    if(i>=L.length||L[i].indent<=ind)throw new PseudoError('Nothing is inside this '+what+'. Indent the lines that belong to it by 4 spaces (press Tab).',header.line);
+    return block(L[i].indent,header.line,what);
+  }
+  function stripKw(text,re){return text.replace(re,'').trim()}
+  function stmt(ind){
+    const ln=L[i];const T=ln.text;const line=ln.line;
+    if(END_RE.test(T)){i++;return null}
+    let m;
+    if(/^input\b/i.test(T)){
+      i++;
+      const rest=stripKw(T,/^input\s*/i);
+      if(!rest)throw new PseudoError('Input needs a variable name, for example Input mark.',line);
+      return {t:'input',line,targets:splitTop(rest,',').map(x=>lv(x,line))};
+    }
+    if(/^(output|print|display)\b/i.test(T)){
+      i++;
+      const rest=stripKw(T,/^(output|print|display)\s*/i);
+      const parts=rest?splitTop(rest,',').map(x=>parseExpr(x,line)):[];
+      return {t:'output',line,parts};
+    }
+    if(/^(declare|array|dim)\b/i.test(T)){
+      i++;
+      const rest=stripKw(T,/^(declare|array|dim)\s*/i);
+      if(!rest)throw new PseudoError('Declare needs an array name and size, for example Declare AR[10].',line);
+      const items=splitTop(rest,',').map(x=>{
+        const mm=/^([A-Za-z_]\w*)\s*\[(.+)\]$/s.exec(x.trim());
+        if(!mm)throw new PseudoError('Write it like Declare AR[10].',line);
+        return {n:mm[1],size:parseExpr(mm[2],line)};
+      });
+      return {t:'declare',line,items};
+    }
+    if(/^else\b/i.test(T))throw new PseudoError('"else" must come straight after an if block, indented the same as the if.',line);
+    if(/^until\b/i.test(T))throw new PseudoError('"until" must close a repeat block. Start with "repeat" and indent the lines inside.',line);
+    if(/^if\b/i.test(T)){
+      const branches=[];let els=null;
+      const head=(txt)=>{
+        let c=txt;
+        if(!/\bthen\s*$/i.test(c))warns.push('Line '+line+': add "then" at the end of the if line (Book D1 style).');
+        c=c.replace(/\bthen\s*$/i,'').trim();
+        if(!c)throw new PseudoError('Write a condition after if, for example if (mark >= 50) then.',line);
+        return parseExpr(c,line);
+      };
+      let cond=head(stripKw(T,/^if\s*/i));i++;
+      branches.push({cond,body:body(ind,ln,'if')});
+      for(;;){
+        if(i<L.length&&L[i].indent===ind&&/^else\s*if\b/i.test(L[i].text)){
+          const h=L[i];const c2=(()=>{const save=line;return h})();
+          const txt=stripKw(h.text,/^else\s*if\s*/i);
+          let c=txt;
+          if(!/\bthen\s*$/i.test(c))warns.push('Line '+h.line+': add "then" at the end of the else if line.');
+          c=c.replace(/\bthen\s*$/i,'').trim();
+          if(!c)throw new PseudoError('Write a condition after else if.',h.line);
+          const cexp=parseExpr(c,h.line);i++;
+          branches.push({cond:cexp,body:body(ind,h,'else if'),line:h.line});
+          continue;
+        }
+        if(i<L.length&&L[i].indent===ind&&/^else\s*$/i.test(L[i].text)){
+          const h=L[i];i++;els=body(ind,h,'else');break;
+        }
+        break;
+      }
+      branches[0].line=line;
+      return {t:'if',line,branches,els};
+    }
+    if(/^for\b/i.test(T)){
+      m=/^for\s+([A-Za-z_]\w*)\s*(?:from|←|=)\s*(.+?)\s+(down\s*to|to)\s+(.+?)(?:\s+step\s+(.+?))?(?:\s+do)?$/i.exec(T);
+      if(!m)throw new PseudoError('Write the for line like:  for i from 1 to 10   (or  for i from 10 down to 1).',line);
+      i++;
+      return {t:'for',line,v:m[1],from:parseExpr(m[2],line),down:/down/i.test(m[3]),to:parseExpr(m[4],line),step:m[5]?parseExpr(m[5],line):null,body:body(ind,ln,'for loop')};
+    }
+    if(/^while\b/i.test(T)){
+      let c=stripKw(T,/^while\s*/i).replace(/\s*\bdo\s*$/i,'').trim();
+      if(!c)throw new PseudoError('Write a condition after while, for example while (num < 100).',line);
+      i++;
+      return {t:'while',line,cond:parseExpr(c,line),body:body(ind,ln,'while loop')};
+    }
+    if(/^do\s*$/i.test(T)){
+      i++;
+      const b=body(ind,ln,'do block');
+      if(i>=L.length||L[i].indent!==ind||!/^while\b/i.test(L[i].text))throw new PseudoError('This "do" needs a closing line  while (condition)  after the indented lines, at the same indent as "do".',line);
+      const w=L[i];i++;
+      const c=stripKw(w.text,/^while\s*/i);
+      if(!c)throw new PseudoError('Write a condition after while.',w.line);
+      return {t:'dowhile',line,endLine:w.line,cond:parseExpr(c,w.line),body:b};
+    }
+    if(/^repeat\s*$/i.test(T)){
+      i++;
+      const b=body(ind,ln,'repeat block');
+      if(i>=L.length||L[i].indent!==ind||!/^until\b/i.test(L[i].text))throw new PseudoError('This "repeat" needs a closing line  until (condition)  after the indented lines, at the same indent as "repeat".',line);
+      const w=L[i];i++;
+      const c=stripKw(w.text,/^until\s*/i);
+      if(!c)throw new PseudoError('Write a condition after until.',w.line);
+      return {t:'repeat',line,endLine:w.line,cond:parseExpr(c,w.line),body:b};
+    }
+    if((m=/^set\s+(.+?)\s+to\s+(.+)$/i.exec(T))){
+      i++;return assign(lv(m[1],line),m[2],line);
+    }
+    const ai=findTop(T,'←');
+    if(ai>=0){
+      i++;
+      return assign(lv(T.slice(0,ai),line),T.slice(ai+1),line);
+    }
+    if(findTopEq(T)>=0&&/^[A-Za-z_]\w*\s*(\[.*\])?\s*=/.test(T))
+      throw new PseudoError('To give a variable a value, use the ← arrow (press the ← key), not =.   Example:  total ← 0',line);
+    throw new PseudoError('I do not understand this line. A line should start with a variable name (then ←), Input, Output, if, for, while, do or repeat.',line);
+  }
+  function assign(target,rhs,line){
+    const r=rhs.trim();
+    if(!r)throw new PseudoError('Something is missing after ←. Write the value to store.',line);
+    let list=null;
+    const wrapped=/^[\[{]/.test(r)&&/[\]}]$/.test(r);
+    if(wrapped)list=splitTop(r.slice(1,-1),',');
+    else{const parts=splitTop(r,',');if(parts.length>1)list=parts}
+    if(list){
+      if(target.i)throw new PseudoError('A list of values can only be stored in a whole array, such as AR ← 20, 5, 3.',line);
+      return {t:'assign',line,target,list:list.filter((x,k)=>x.trim()||k<list.length-1).map(x=>parseExpr(x,line))};
+    }
+    return {t:'assign',line,target,expr:parseExpr(r,line)};
+  }
+  const base=L[0].indent;
+  const stmts=block(base,0,'program');
+  if(i<L.length)throw new PseudoError('This line starts further left than the first line of your program. Line up the lines at the same left edge.',L[i].line);
+  return {stmts,warns};
+}
+
+/* ---- execution ---- */
+function setTarget(env,t,val){
+  if(!t.i){
+    if(val instanceof PArr){const c=new PArr();c.a=val.a.slice();val=c}
+    env.set(t.n,val);return;
+  }
+  const idx=evalE(t.i,env);checkIndex(idx);
+  let arr=env.get(t.n);
+  if(arr===undefined){arr=new PArr();env.set(t.n,arr)}
+  if(!(arr instanceof PArr))throw new PseudoError('"'+t.n+'" holds '+typeName(arr)+', not an array. Choose another name for the array.');
+  if(val instanceof PArr)throw new PseudoError('An array item must be a single value.');
+  while(arr.a.length<idx)arr.a.push(undefined);
+  arr.a[idx-1]=val;
+}
+function parseInputValue(s){
+  const t=s.trim();
+  if(/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t))return parseFloat(t);
+  if(/^true$/i.test(t))return true;
+  if(/^false$/i.test(t))return false;
+  return s;
+}
+
+/* ===== Stepping executor for Book D1 pseudocode =====
+   Yields {t:'next',line} BEFORE each statement / condition is carried out,
+   and {t:'input',label} when it needs a value. ctx.note describes what the last step did. */
+const MAXSTEP_MSG='Stopped: this looks like an infinite loop. Check that the loop condition can become false.';
+function lit(v){return typeof v==='string'?'"'+v+'"':show(v)}
+const OPTXT={'and':'AND','or':'OR','div':'DIV','mod':'MOD','*':'×','/':'÷'};
+function subst(n,env){
+  try{
+    switch(n.t){
+      case 'lit':return lit(n.v);
+      case 'var':{const v=env.has(n.n)?env.get(n.n):undefined;return v===undefined?n.n:(v instanceof PArr?n.n:lit(v))}
+      case 'neg':return '-'+subst(n.e,env);
+      case 'not':return 'NOT '+subst(n.e,env);
+      case 'len':return lit(evalE(n,env));
+      case 'idx':return lit(evalE(n,env));
+      case 'bin':{
+        const w=c=>c.t==='bin'?'('+subst(c,env)+')':subst(c,env);
+        return w(n.l)+' '+(OPTXT[n.o]||n.o)+' '+w(n.r);
+      }
+    }
+  }catch(e){}
+  return '…';
+}
+function tgtText(t,env){
+  if(!t.i)return t.n;
+  try{return t.n+'['+show(evalE(t.i,env))+']'}catch(e){return t.n+'[…]'}
+}
+function* execT(stmts,env,ctx){
+  for(const s of stmts){
+    if(ctx.stop)throw new StopSignal();
+    if(++ctx.steps>MAX_STEPS)throw new PseudoError(MAXSTEP_MSG,s.line);
+    try{
+      switch(s.t){
+        case 'assign':{
+          yield {t:'next',line:s.line};
+          if(s.list){
+            const a=new PArr();
+            a.a=s.list.map(e=>{const v=evalE(e,env);if(v instanceof PArr)throw new PseudoError('An array item must be a single value.');return v});
+            env.set(s.target.n,a);
+            ctx.note=s.target.n+' ← '+a.a.map(lit).join(', ');
+          }else{
+            const v=evalE(s.expr,env);
+            const label=tgtText(s.target,env);
+            const sb=subst(s.expr,env),res=lit(v);
+            setTarget(env,s.target,v);
+            ctx.note=label+' ← '+(sb===res?res:sb+' = '+res);
+          }
+          break}
+        case 'input':{
+          yield {t:'next',line:s.line};
+          const got=[];
+          for(const t of s.targets){
+            let label=t.n;
+            if(t.i){try{label=t.n+'['+show(evalE(t.i,env))+']'}catch(e){label=targetLabel(t)}}
+            const raw=yield {t:'input',label};
+            const v=parseInputValue(raw);
+            setTarget(env,t,v);
+            ctx.echo(label+' = '+raw);
+            got.push(label+' ← '+lit(v));
+          }
+          ctx.note='Input: '+got.join(', ');
+          break}
+        case 'output':{
+          yield {t:'next',line:s.line};
+          const txt=s.parts.map(p=>show(evalE(p,env))).join(' ');
+          ctx.print(txt);
+          ctx.note='Output: '+txt;
+          break}
+        case 'declare':{
+          yield {t:'next',line:s.line};
+          const names=[];
+          for(const it of s.items){
+            const n=evalE(it.size,env);
+            if(typeof n!=='number'||!Number.isInteger(n)||n<0)throw new PseudoError('The array size must be a whole number (0 or more).');
+            if(n>100000)throw new PseudoError('That array is too big for this tool (maximum 100,000 items).');
+            const a=new PArr();a.a=new Array(n).fill(undefined);env.set(it.n,a);
+            names.push(it.n+' has '+n+' empty item'+(n===1?'':'s'));
+          }
+          ctx.note='Declare: '+names.join(', ');
+          break}
+        case 'if':{
+          let done=false;
+          for(let bi=0;bi<s.branches.length;bi++){
+            const b=s.branches[bi];
+            yield {t:'next',line:b.line};
+            let c;
+            try{c=asCond(evalE(b.cond,env))}catch(e){if(e instanceof PseudoError&&e.line==null)e.line=b.line||s.line;throw e}
+            const more=bi<s.branches.length-1;
+            ctx.note=subst(b.cond,env)+'  is  '+(c?'TRUE':'FALSE')+(c?': run the indented lines':(more?': check the next condition':(s.els?': go to the else part':': skip the indented lines')));
+            if(c){yield* execT(b.body,env,ctx);done=true;break}
+          }
+          if(!done&&s.els)yield* execT(s.els,env,ctx);
+          break}
+        case 'for':{
+          yield {t:'next',line:s.line};
+          const f=evalE(s.from,env),t=evalE(s.to,env);
+          let st=s.step?evalE(s.step,env):1;
+          if(typeof f!=='number'||typeof t!=='number'||typeof st!=='number')throw new PseudoError('A for loop needs numbers for its start, end and step.');
+          if(st===0)throw new PseudoError('The step of a for loop cannot be 0.');
+          st=s.down?-Math.abs(st):st;
+          const count=Math.max(0,Math.floor((t-f)/st+1e-9)+1);
+          if(count===0){ctx.note=s.v+' would start at '+show(f)+', which is already past '+show(t)+': the loop body is skipped';break}
+          for(let k=0;k<count;k++){
+            env.set(s.v,f+k*st);
+            ctx.note=s.v+' ← '+show(f+k*st)+'   (round '+(k+1)+' of '+count+')';
+            yield* execT(s.body,env,ctx);
+            if(++ctx.steps>MAX_STEPS)throw new PseudoError(MAXSTEP_MSG,s.line);
+            yield {t:'next',line:s.line};
+            if(k+1>=count)ctx.note=s.v+' would become '+show(f+count*st)+', which is past '+show(t)+': the loop ends';
+          }
+          break}
+        case 'while':{
+          for(;;){
+            yield {t:'next',line:s.line};
+            const c=asCond(evalE(s.cond,env));
+            ctx.note=subst(s.cond,env)+'  is  '+(c?'TRUE: run the loop body':'FALSE: leave the loop');
+            if(!c)break;
+            yield* execT(s.body,env,ctx);
+            if(++ctx.steps>MAX_STEPS)throw new PseudoError(MAXSTEP_MSG,s.line);
+          }
+          break}
+        case 'dowhile':{
+          for(;;){
+            yield* execT(s.body,env,ctx);
+            if(++ctx.steps>MAX_STEPS)throw new PseudoError(MAXSTEP_MSG,s.line);
+            yield {t:'next',line:s.endLine};
+            let c;
+            try{c=asCond(evalE(s.cond,env))}catch(e){if(e instanceof PseudoError&&e.line==null)e.line=s.endLine;throw e}
+            ctx.note=subst(s.cond,env)+'  is  '+(c?'TRUE: repeat the loop':'FALSE: leave the loop');
+            if(!c)break;
+          }
+          break}
+        case 'repeat':{
+          for(;;){
+            yield* execT(s.body,env,ctx);
+            if(++ctx.steps>MAX_STEPS)throw new PseudoError(MAXSTEP_MSG,s.line);
+            yield {t:'next',line:s.endLine};
+            let c;
+            try{c=asCond(evalE(s.cond,env))}catch(e){if(e instanceof PseudoError&&e.line==null)e.line=s.endLine;throw e}
+            ctx.note=subst(s.cond,env)+'  is  '+(c?'TRUE: leave the loop':'FALSE: repeat the loop');
+            if(c)break;
+          }
+          break}
+      }
+    }catch(e){
+      if(e instanceof PseudoError&&e.line==null)e.line=s.line;
+      throw e;
+    }
+  }
+}
+/* snapshot helpers shared with the UI */
+function descPseudo(v){
+  if(v instanceof PArr)return {tp:'list',txt:'['+v.a.map(x=>x===undefined?'_':lit(x)).join(', ')+']',items:v.a.map(x=>x===undefined?'':lit(x)),base:1};
+  const tp=typeof v==='number'?'num':typeof v==='string'?'str':'bool';
+  return {tp,txt:lit(v)};
+}
+function makePseudoRun(code){
+  const prog=parseProgram(code);
+  const env=new Map();
+  const ctx={steps:0,stop:false,note:'',segs:[],
+    print(t){this.segs.push({k:'out',t:t+'\n'})},
+    echo(t){this.segs.push({k:'in',t:'› '+t+'\n'})}};
+  const gen=execT(prog.stmts,env,ctx);
+  return {lang:'pseudo',gen,ctx,warns:prog.warns,
+    snap(){return [{label:'Variables',vars:[...env].map(([n,v])=>({n,v:descPseudo(v)}))}]}};
+}
+
+/* ===== Mini Python (the part of Python that Book D1 uses) with a step-by-step executor ===== */
+class PyError extends Error{constructor(type,msg,line){super(msg);this.pytype=type;this.line=line==null?null:line}}
+class PyList{constructor(a){this.a=a||[]}}
+class PyTuple{constructor(a){this.a=a||[]}}
+class PyDict{constructor(){this.m=new Map()}}
+class PyRange{constructor(a,b,c){this.start=a;this.stop=b;this.step=c}
+  get len(){const{start:a,stop:b,step:c}=this;const n=c>0n?(b>a?(b-a+c-1n)/c:0n):(a>b?(a-b-c-1n)/(-c):0n);return Number(n)}
+  at(i){return this.start+BigInt(i)*this.step}}
+class PyFunc{constructor(name,params,body,line){this.name=name;this.params=params;this.body=body;this.line=line}}
+class PyBuiltin{constructor(name,fn){this.name=name;this.fn=fn}}
+class PyModule{constructor(name,attrs){this.name=name;this.attrs=attrs}}
+const NONE=null;
+const isInt=v=>typeof v==='bigint';
+const isFloat=v=>typeof v==='number';
+const isNum=v=>typeof v==='bigint'||typeof v==='number'||typeof v==='boolean';
+function tname(v){
+  if(v===null)return 'NoneType';
+  if(typeof v==='bigint')return 'int';if(typeof v==='number')return 'float';if(typeof v==='boolean')return 'bool';
+  if(typeof v==='string')return 'str';if(v instanceof PyList)return 'list';if(v instanceof PyTuple)return 'tuple';
+  if(v instanceof PyDict)return 'dict';if(v instanceof PyRange)return 'range';
+  if(v instanceof PyFunc||v instanceof PyBuiltin)return 'function';if(v instanceof PyModule)return 'module';return 'object';
+}
+function pyFloatStr(f){
+  if(Number.isNaN(f))return 'nan';
+  if(f===Infinity)return 'inf';if(f===-Infinity)return '-inf';
+  if(Object.is(f,-0))return '-0.0';
+  if(Number.isInteger(f)&&Math.abs(f)<1e16)return f.toFixed(1);
+  const a=Math.abs(f);
+  let s=(a>=1e16||(a>0&&a<1e-4))?f.toExponential():String(f);
+  s=s.replace(/e([+-])(\d)$/,'e$10$2');
+  if(!/[.e]/.test(s))s+='.0';
+  return s;
+}
+function reprStr(s){
+  const q=s.includes("'")&&!s.includes('"')?'"':"'";
+  let o=q;
+  for(const ch of s){
+    if(ch===q)o+='\\'+ch;else if(ch==='\\')o+='\\\\';else if(ch==='\n')o+='\\n';else if(ch==='\t')o+='\\t';else if(ch==='\r')o+='\\r';else o+=ch;
+  }
+  return o+q;
+}
+function pyRepr(v,seen){
+  if(typeof v==='string')return reprStr(v);
+  if(v instanceof PyList)return '['+v.a.map(x=>pyRepr(x)).join(', ')+']';
+  if(v instanceof PyTuple)return '('+v.a.map(x=>pyRepr(x)).join(', ')+(v.a.length===1?',':'')+')';
+  if(v instanceof PyDict)return '{'+[...v.m.values()].map(([k,x])=>pyRepr(k)+': '+pyRepr(x)).join(', ')+'}';
+  return pyStr(v);
+}
+function pyStr(v){
+  if(v===null)return 'None';
+  if(typeof v==='boolean')return v?'True':'False';
+  if(typeof v==='bigint')return v.toString();
+  if(typeof v==='number')return pyFloatStr(v);
+  if(typeof v==='string')return v;
+  if(v instanceof PyRange)return 'range('+(v.start===0n&&v.step===1n?v.stop:v.start+', '+v.stop+(v.step===1n?'':', '+v.step))+')';
+  if(v instanceof PyFunc)return '<function '+v.name+'>';
+  if(v instanceof PyBuiltin)return '<built-in function '+v.name+'>';
+  if(v instanceof PyModule)return "<module '"+v.name+"'>";
+  return pyRepr(v);
+}
+function truthy(v){
+  if(v===null||v===false)return false;
+  if(v===true)return true;
+  if(typeof v==='bigint')return v!==0n;
+  if(typeof v==='number')return v!==0;
+  if(typeof v==='string')return v.length>0;
+  if(v instanceof PyList||v instanceof PyTuple)return v.a.length>0;
+  if(v instanceof PyDict)return v.m.size>0;
+  if(v instanceof PyRange)return v.len>0;
+  return true;
+}
+const toNum=v=>typeof v==='boolean'?(v?1n:0n):v;
+function isHashable(v){return !(v instanceof PyList||v instanceof PyDict)}
+function hkey(v,line){
+  if(v===null)return 'N';
+  if(typeof v==='boolean')return 'i'+(v?1:0);
+  if(typeof v==='bigint')return 'i'+v;
+  if(typeof v==='number')return Number.isInteger(v)?'i'+BigInt(v):'f'+v;
+  if(typeof v==='string')return 's'+v;
+  if(v instanceof PyTuple)return 't('+v.a.map(x=>hkey(x,line)).join(',')+')';
+  throw new PyError('TypeError',"unhashable type: '"+tname(v)+"'",line);
+}
+function pyEq(a,b){
+  if(isNum(a)&&isNum(b)){const x=toNum(a),y=toNum(b);return typeof x===typeof y?x===y:Number(x)===Number(y)}
+  if(typeof a==='string'&&typeof b==='string')return a===b;
+  if(a===null||b===null)return a===b;
+  if((a instanceof PyList&&b instanceof PyList)||(a instanceof PyTuple&&b instanceof PyTuple)){
+    if(a.a.length!==b.a.length)return false;
+    for(let i=0;i<a.a.length;i++)if(!pyEq(a.a[i],b.a[i]))return false;return true;
+  }
+  if(a instanceof PyDict&&b instanceof PyDict){
+    if(a.m.size!==b.m.size)return false;
+    for(const [k,[,v]] of a.m){const o=b.m.get(k);if(!o||!pyEq(v,o[1]))return false}return true;
+  }
+  return a===b;
+}
+function pyCmp(a,b,op,line){
+  let r;
+  if(isNum(a)&&isNum(b)){const x=toNum(a),y=toNum(b);r=(typeof x===typeof y)?(x<y?-1:x>y?1:0):(Number(x)<Number(y)?-1:Number(x)>Number(y)?1:0)}
+  else if(typeof a==='string'&&typeof b==='string')r=a<b?-1:a>b?1:0;
+  else if((a instanceof PyList&&b instanceof PyList)||(a instanceof PyTuple&&b instanceof PyTuple)){
+    r=0;const n=Math.min(a.a.length,b.a.length);
+    for(let i=0;i<n&&r===0;i++){if(!pyEq(a.a[i],b.a[i]))r=pyCmp(a.a[i],b.a[i],'<',line)?-1:1}
+    if(r===0)r=a.a.length<b.a.length?-1:a.a.length>b.a.length?1:0;
+  }else throw new PyError('TypeError',"'"+op+"' not supported between instances of '"+tname(a)+"' and '"+tname(b)+"'",line);
+  return op==='<'?r<0:op==='>'?r>0:op==='<='?r<=0:r>=0;
+}
+function fdiv(a,b){return a/b}
+function pyBin(op,a,b,line){
+  const ta=tname(a),tb=tname(b);
+  const unsup=()=>new PyError('TypeError',"unsupported operand type(s) for "+op+": '"+ta+"' and '"+tb+"'",line);
+  if(op==='+'){
+    if(typeof a==='string'&&typeof b==='string')return a+b;
+    if(typeof a==='string')throw new PyError('TypeError','can only concatenate str (not "'+tb+'") to str',line);
+    if(a instanceof PyList&&b instanceof PyList)return new PyList(a.a.concat(b.a));
+    if(a instanceof PyTuple&&b instanceof PyTuple)return new PyTuple(a.a.concat(b.a));
+    if(a instanceof PyList||a instanceof PyTuple)throw new PyError('TypeError','can only concatenate '+ta+' (not "'+tb+'") to '+ta,line);
+  }
+  if(op==='*'){
+    const rep=(s,n)=>{n=Number(toNum(n));return n<0?0:n};
+    if(typeof a==='string'&&(isInt(b)||typeof b==='boolean'))return a.repeat(rep(a,b));
+    if(typeof b==='string'&&(isInt(a)||typeof a==='boolean'))return b.repeat(rep(b,a));
+    if(a instanceof PyList&&(isInt(b)||typeof b==='boolean')){let o=[];for(let i=0;i<rep(a,b);i++)o=o.concat(a.a);return new PyList(o)}
+    if(b instanceof PyList&&(isInt(a)||typeof a==='boolean')){let o=[];for(let i=0;i<rep(b,a);i++)o=o.concat(b.a);return new PyList(o)}
+  }
+  if(op==='%'&&typeof a==='string'){
+    const args=b instanceof PyTuple?b.a.slice():[b];let k=0;
+    return a.replace(/%([-+ 0]*)(\d*)(?:\.(\d+))?([dsfr%])/g,(m,fl,w,p,t)=>{
+      if(t==='%')return '%';
+      if(k>=args.length)throw new PyError('TypeError','not enough arguments for format string',line);
+      const v=args[k++];let s;
+      if(t==='d'){s=(isFloat(v)?BigInt(Math.trunc(v)):toNum(v)).toString()}
+      else if(t==='f'){s=Number(toNum(v)).toFixed(p===undefined?6:+p)}
+      else if(t==='r')s=pyRepr(v);else s=pyStr(v);
+      if(w)s=fl.includes('-')?s.padEnd(+w):(fl.includes('0')&&t!=='s'?s.padStart(+w,'0'):s.padStart(+w));
+      return s;
+    });
+  }
+  if(!isNum(a)||!isNum(b))throw unsup();
+  const x=toNum(a),y=toNum(b);
+  const bothInt=isInt(x)&&isInt(y);
+  switch(op){
+    case '+':return bothInt?x+y:Number(x)+Number(y);
+    case '-':return bothInt?x-y:Number(x)-Number(y);
+    case '*':return bothInt?x*y:Number(x)*Number(y);
+    case '/':{if(Number(y)===0)throw new PyError('ZeroDivisionError','division by zero',line);return Number(x)/Number(y)}
+    case '//':{
+      if(Number(y)===0)throw new PyError('ZeroDivisionError',bothInt?'integer division or modulo by zero':'float floor division by zero',line);
+      if(bothInt){let q=x/y;if((x%y!==0n)&&((x<0n)!==(y<0n)))q-=1n;return q}
+      return Math.floor(Number(x)/Number(y));}
+    case '%':{
+      if(Number(y)===0)throw new PyError('ZeroDivisionError',bothInt?'integer modulo by zero':'float modulo',line);
+      if(bothInt){let r=x%y;if(r!==0n&&((r<0n)!==(y<0n)))r+=y;return r}
+      const fx=Number(x),fy=Number(y);let r=fx%fy;if(r!==0&&((r<0)!==(fy<0)))r+=fy;return r}
+    case '**':{
+      if(bothInt){
+        if(y>=0n){if(y>100000n)throw new PyError('OverflowError','exponent too large for this tool',line);return x**y}
+        if(x===0n)throw new PyError('ZeroDivisionError','0.0 cannot be raised to a negative power',line);
+        return Math.pow(Number(x),Number(y));
+      }
+      return Math.pow(Number(x),Number(y));}
+  }
+  throw unsup();
+}
+function iterOf(v,line){
+  if(v instanceof PyList||v instanceof PyTuple)return v.a;
+  if(typeof v==='string')return [...v];
+  if(v instanceof PyRange){const o=[];const n=v.len;if(n>1e6)throw new PyError('MemoryError','range too large for this tool',line);for(let i=0;i<n;i++)o.push(v.at(i));return o}
+  if(v instanceof PyDict)return [...v.m.values()].map(e=>e[0]);
+  throw new PyError('TypeError',"'"+tname(v)+"' object is not iterable",line);
+}
+const toIdx=(v,len,line,what)=>{
+  if(typeof v==='boolean')v=v?1n:0n;
+  if(!isInt(v))throw new PyError('TypeError',what+' indices must be integers or slices, not '+tname(v),line);
+  let i=Number(v);if(i<0)i+=len;return i;
+};
+function getItem(o,k,line){
+  if(o instanceof PyList||o instanceof PyTuple){
+    if(k instanceof PySlice)return sliceSeq(o,k,line);
+    const i=toIdx(k,o.a.length,line,tname(o));
+    if(i<0||i>=o.a.length)throw new PyError('IndexError',tname(o)+' index out of range',line);return o.a[i];
+  }
+  if(typeof o==='string'){
+    if(k instanceof PySlice)return sliceSeq(o,k,line);
+    const i=toIdx(k,o.length,line,'string');
+    if(i<0||i>=o.length)throw new PyError('IndexError','string index out of range',line);return o[i];
+  }
+  if(o instanceof PyDict){
+    const e=o.m.get(hkey(k,line));if(!e)throw new PyError('KeyError',pyRepr(k),line);return e[1];
+  }
+  if(o instanceof PyRange){
+    const i=toIdx(k,o.len,line,'range');if(i<0||i>=o.len)throw new PyError('IndexError','range object index out of range',line);return o.at(i);
+  }
+  throw new PyError('TypeError',"'"+tname(o)+"' object is not subscriptable",line);
+}
+class PySlice{constructor(a,b,c){this.a=a;this.b=b;this.c=c}}
+function sliceSeq(o,s,line){
+  const arr=typeof o==='string'?[...o]:o.a;const n=arr.length;
+  const st=s.c===null?1:Number(toNum(s.c));
+  if(st===0)throw new PyError('ValueError','slice step cannot be zero',line);
+  const norm=(v,def)=>{if(v===null)return def;let i=Number(toNum(v));if(i<0)i+=n;return i};
+  let res=[];
+  if(st>0){let a=norm(s.a,0),b=norm(s.b,n);a=Math.max(0,Math.min(a,n));b=Math.max(0,Math.min(b,n));for(let i=a;i<b;i+=st)res.push(arr[i])}
+  else{let a=norm(s.a,n-1),b=s.b===null?-1:norm(s.b,-1);a=Math.min(a,n-1);b=Math.max(b,-1);for(let i=a;i>b;i+=st)res.push(arr[i])}
+  return typeof o==='string'?res.join(''):(o instanceof PyTuple?new PyTuple(res):new PyList(res));
+}
+function setItem(o,k,v,line){
+  if(o instanceof PyList){
+    const i=toIdx(k,o.a.length,line,'list');
+    if(i<0||i>=o.a.length)throw new PyError('IndexError','list assignment index out of range',line);o.a[i]=v;return;
+  }
+  if(o instanceof PyDict){o.m.set(hkey(k,line),[k,v]);return}
+  if(typeof o==='string'||o instanceof PyTuple)throw new PyError('TypeError',"'"+tname(o)+"' object does not support item assignment",line);
+  throw new PyError('TypeError',"'"+tname(o)+"' object does not support item assignment",line);
+}
+/* ---- format specs (f-strings and str.format) ---- */
+function fmtSpec(v,spec,line){
+  if(!spec)return pyStr(v);
+  const m=/^(?:(.)?([<>^=]))?([+\- ])?(0)?(\d+)?(,)?(?:\.(\d+))?([sdfeExXb%])?$/s.exec(spec);
+  if(!m)throw new PyError('ValueError',"Invalid format specifier '"+spec+"'",line);
+  let [,fill,align,sign,zero,width,comma,prec,type]=m;
+  let s;const nv=isNum(v)?toNum(v):null;
+  if(type==='d'){
+    if(!isInt(nv))throw new PyError('ValueError',"Unknown format code 'd' for object of type '"+tname(v)+"'",line);
+    s=nv.toString();
+  }else if(type==='f'||type==='e'||type==='E'||type==='%'){
+    if(nv===null)throw new PyError('ValueError',"Unknown format code '"+type+"' for object of type '"+tname(v)+"'",line);
+    let f=Number(nv);const p=prec===undefined?6:+prec;
+    if(type==='f')s=Math.abs(f).toFixed(p);
+    else if(type==='%')s=(Math.abs(f)*100).toFixed(p)+'%';
+    else{s=Math.abs(f).toExponential(p).replace(/e([+-])(\d)$/,'e$10$2');if(type==='E')s=s.toUpperCase()}
+    if(f<0||Object.is(f,-0))s='-'+s;
+  }else if(type==='s'||type===undefined){
+    if(nv!==null&&type===undefined){
+      if(isFloat(nv)&&prec!==undefined){s=Number(nv).toPrecision(+prec||1)}
+      else s=pyStr(v);
+    }else{s=pyStr(v);if(prec!==undefined&&typeof v==='string')s=s.slice(0,+prec)}
+  }else s=pyStr(v);
+  if(nv!==null&&sign&&!s.startsWith('-')){s=(sign==='+'?'+':sign===' '?' ':'')+s}
+  if(comma&&nv!==null){s=s.replace(/^([+\- ]?)(\d+)/,(a,sg,d)=>sg+d.replace(/\B(?=(\d{3})+(?!\d))/g,','))}
+  if(width){
+    const w=+width;
+    if(s.length<w){
+      const isN=nv!==null;
+      if(zero&&!align){const sg=/^[+\- ]/.test(s)?s[0]:'';s=sg+s.slice(sg.length).padStart(w-sg.length,'0')}
+      else{
+        const a=align||(isN?'>':'<');const f=fill||' ';const pad=w-s.length;
+        s=a==='<'?s+f.repeat(pad):a==='>'?f.repeat(pad)+s:a==='^'?f.repeat(Math.floor(pad/2))+s+f.repeat(Math.ceil(pad/2)):f.repeat(pad)+s;
+      }
+    }
+  }
+  return s;
+}
+/* ---- tokenizer ---- */
+const PY_KW=new Set(['False','None','True','and','as','assert','break','class','continue','def','del','elif','else','except','finally','for','from','global','if','import','in','is','lambda','nonlocal','not','or','pass','raise','return','try','while','with','yield']);
+function pyTokenize(src){
+  src=src.replace(/\r/g,'');
+  const toks=[];let i=0,line=1,depth=0;const ind=[0];let atStart=true,hadTok=false;
+  const err=(m,l)=>new PyError('SyntaxError',m,l==null?line:l);
+  const OPS3=['**=','//=','...'],OPS2=['**','//','==','!=','<=','>=','+=','-=','*=','/=','%=','->',':='];
+  while(i<src.length){
+    if(atStart&&depth===0){
+      let w=0,j=i;
+      while(j<src.length&&(src[j]===' '||src[j]==='\t')){w+=src[j]==='\t'?4:1;j++}
+      if(j>=src.length||src[j]==='\n'||src[j]==='#'){
+        while(j<src.length&&src[j]!=='\n')j++;
+        i=j+1;line++;continue;
+      }
+      if(w>ind[ind.length-1]){ind.push(w);toks.push({k:'indent',line})}
+      else if(w<ind[ind.length-1]){
+        while(w<ind[ind.length-1]){ind.pop();toks.push({k:'dedent',line})}
+        if(w!==ind[ind.length-1])throw new PyError('IndentationError','unindent does not match any outer indentation level',line);
+      }
+      i=j;atStart=false;
+    }
+    const c=src[i];
+    if(c==='\n'){
+      i++;
+      if(depth>0){line++;continue}
+      if(hadTok)toks.push({k:'nl',line});
+      hadTok=false;atStart=true;line++;continue;
+    }
+    if(c===' '||c==='\t'){i++;continue}
+    if(c==='#'){while(i<src.length&&src[i]!=='\n')i++;continue}
+    if(c==='\\'&&src[i+1]==='\n'){i+=2;line++;continue}
+    hadTok=true;
+    // strings
+    const sm=/^([rRfFbBuU]{0,2})('''|"""|'|")/.exec(src.slice(i,i+5));
+    if(sm&&(sm[1]===''||/^[rRfFbBuU]+$/.test(sm[1]))&&!(/[A-Za-z0-9_]/.test(src[i-1]||'')&&sm[1]!==''&&false)){
+      const pre=sm[1].toLowerCase(),q=sm[2];
+      let j=i+sm[0].length,buf='';const raw=pre.includes('r'),f=pre.includes('f');const startLine=line;
+      let closed=false;
+      while(j<src.length){
+        if(src.startsWith(q,j)){closed=true;j+=q.length;break}
+        const ch=src[j];
+        if(ch==='\n'){
+          if(q.length===1)throw err('unterminated string literal (detected at line '+line+')');
+          line++;buf+=ch;j++;continue;
+        }
+        if(ch==='\\'&&!raw){
+          const n=src[j+1];j+=2;
+          if(n==='n')buf+='\n';else if(n==='t')buf+='\t';else if(n==='\\')buf+='\\';else if(n==="'")buf+="'";else if(n==='"')buf+='"';
+          else if(n==='r')buf+='\r';else if(n==='0')buf+='\0';else if(n==='\n'){line++}
+          else if(n==='x'){buf+=String.fromCharCode(parseInt(src.substr(j,2),16));j+=2}
+          else if(n==='u'){buf+=String.fromCharCode(parseInt(src.substr(j,4),16));j+=4}
+          else buf+='\\'+n;
+          if(f&&(n==='{'||n==='}'))buf+=n;
+          continue;
+        }
+        buf+=ch;j++;
+      }
+      if(!closed)throw err('unterminated string literal (detected at line '+startLine+')',startLine);
+      toks.push({k:f?'fstr':'str',v:buf,line:startLine});i=j;continue;
+    }
+    if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(src[i+1]||''))){
+      const m=/^(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?/.exec(src.slice(i));
+      let t=m[0];
+      if(/^\d+$/.test(m[1])&&!m[2]){
+        if(/^0\d/.test(t))throw err('leading zeros in decimal integer literals are not permitted');
+        toks.push({k:'int',v:BigInt(t),line});
+      }else toks.push({k:'float',v:parseFloat(t),line});
+      i+=t.length;
+      if(/[A-Za-z_]/.test(src[i]||''))throw err('invalid decimal literal');
+      continue;
+    }
+    if(/[A-Za-z_]/.test(c)||c.charCodeAt(0)>127){
+      let j=i;while(j<src.length&&(/[A-Za-z0-9_]/.test(src[j])||src.charCodeAt(j)>127))j++;
+      toks.push({k:'name',v:src.slice(i,j),line});i=j;continue;
+    }
+    const t3=src.slice(i,i+3),t2=src.slice(i,i+2);
+    if(OPS3.includes(t3)){toks.push({k:'op',v:t3,line});i+=3;continue}
+    if(OPS2.includes(t2)){toks.push({k:'op',v:t2,line});i+=2;continue}
+    if('+-*/%<>=()[]{},:.;@&|^~'.includes(c)){
+      if('([{'.includes(c))depth++;
+      if(')]}'.includes(c)){depth--;if(depth<0)throw err("unmatched '"+c+"'")}
+      toks.push({k:'op',v:c,line});i++;continue;
+    }
+    if(c==='“'||c==='”')throw err('invalid character: use straight quotes " or \' for text');
+    if(c==='!')throw err('invalid syntax');
+    throw err("invalid character '"+c+"'");
+  }
+  if(depth>0)throw err("'(' was never closed");
+  if(hadTok)toks.push({k:'nl',line});
+  while(ind.length>1){ind.pop();toks.push({k:'dedent',line})}
+  toks.push({k:'eof',line});
+  return toks;
+}
+/* ---- parser ---- */
+function pyParse(src){
+  const toks=pyTokenize(src);let p=0;
+  const peek=()=>toks[p];
+  const isOp=v=>toks[p].k==='op'&&toks[p].v===v;
+  const isKw=v=>toks[p].k==='name'&&toks[p].v===v;
+  const synt=(m,l)=>new PyError('SyntaxError',m||'invalid syntax',l==null?toks[p].line:l);
+  const eatOp=(v,msg)=>{if(!isOp(v))throw synt(msg||"expected '"+v+"'");return toks[p++]};
+  const eatKw=v=>{if(!isKw(v))throw synt("expected '"+v+"'");return toks[p++]};
+  const defNames=new Set();
+  function atom(){
+    const t=toks[p];
+    if(t.k==='int'||t.k==='float'){p++;return {t:'const',v:t.v,line:t.line}}
+    if(t.k==='str'||t.k==='fstr'){
+      let parts=[];
+      while(toks[p].k==='str'||toks[p].k==='fstr'){
+        const q=toks[p++];
+        if(q.k==='str')parts.push({s:q.v});else parts=parts.concat(parseF(q.v,q.line));
+      }
+      if(parts.every(x=>x.s!==undefined))return {t:'const',v:parts.map(x=>x.s).join(''),line:t.line};
+      return {t:'fstr',parts,line:t.line};
+    }
+    if(t.k==='name'){
+      if(t.v==='True'||t.v==='False'){p++;return {t:'const',v:t.v==='True',line:t.line}}
+      if(t.v==='None'){p++;return {t:'const',v:null,line:t.line}}
+      if(t.v==='lambda'){
+        p++;const params=[];
+        while(!isOp(':')){
+          const n=toks[p];if(n.k!=='name')throw synt();p++;
+          let def=null;if(isOp('=')){p++;def=test()}
+          params.push({n:n.v,def});if(isOp(','))p++;else break;
+        }
+        eatOp(':');const body=test();
+        return {t:'lambda',params,body,line:t.line};
+      }
+      if(PY_KW.has(t.v))throw synt(t.v==='else'||t.v==='elif'?"invalid syntax":"invalid syntax");
+      p++;return {t:'name',n:t.v,line:t.line};
+    }
+    if(t.k==='op'){
+      if(t.v==='('){
+        p++;
+        if(isOp(')')){p++;return {t:'tuple',items:[],line:t.line}}
+        const first=test();
+        if(isKw('for')){const c=compTail(first,t.line);eatOp(')');return {t:'listcomp',...c,gen:true,line:t.line}}
+        if(isOp(',')){
+          const items=[first];
+          while(isOp(',')){p++;if(isOp(')'))break;items.push(test())}
+          eatOp(')',"'(' was never closed");return {t:'tuple',items,line:t.line};
+        }
+        eatOp(')',"'(' was never closed");return first;
+      }
+      if(t.v==='['){
+        p++;
+        if(isOp(']')){p++;return {t:'list',items:[],line:t.line}}
+        const first=test();
+        if(isKw('for')){const c=compTail(first,t.line);eatOp(']');return {t:'listcomp',...c,line:t.line}}
+        const items=[first];
+        while(isOp(',')){p++;if(isOp(']'))break;items.push(test())}
+        eatOp(']',"'[' was never closed");return {t:'list',items,line:t.line};
+      }
+      if(t.v==='{'){
+        p++;const keys=[],vals=[];
+        if(isOp('}')){p++;return {t:'dict',keys,vals,line:t.line}}
+        for(;;){
+          const k=test();
+          if(!isOp(':'))throw synt('sets are not supported by this tool; use a list or a dictionary');
+          p++;keys.push(k);vals.push(test());
+          if(isOp(',')){p++;if(isOp('}'))break;continue}
+          break;
+        }
+        eatOp('}',"'{' was never closed");return {t:'dict',keys,vals,line:t.line};
+      }
+    }
+    if(t.k==='nl'||t.k==='eof')throw synt('invalid syntax');
+    throw synt('invalid syntax');
+  }
+  function compTail(elt,line){
+    eatKw('for');const tg=targetList();eatKw('in');const it=orTest();let cond=null;
+    if(isKw('if')){p++;cond=orTest()}
+    return {elt,target:tg,iter:it,cond};
+  }
+  function parseF(s,line){
+    const parts=[];let buf='',i=0;
+    while(i<s.length){
+      const c=s[i];
+      if(c==='{'){
+        if(s[i+1]==='{'){buf+='{';i+=2;continue}
+        if(buf){parts.push({s:buf});buf=''}
+        let j=i+1,d=0,q=null;
+        while(j<s.length){
+          const ch=s[j];
+          if(q){if(ch===q)q=null}
+          else if(ch==="'"||ch==='"')q=ch;
+          else if('([{'.includes(ch))d++;
+          else if(')]}'.includes(ch)){if(d===0&&ch==='}')break;d--}
+          else if(d===0&&(ch===':'||(ch==='!'&&s[j+1]!=='=')))break;
+          j++;
+        }
+        if(j>=s.length)throw new PyError('SyntaxError',"f-string: expecting '}'",line);
+        const exprSrc=s.slice(i+1,j);let conv=null,spec='';
+        if(s[j]==='!'){conv=s[j+1];j+=2}
+        if(s[j]===':'){
+          let k=j+1,dd=0;
+          while(k<s.length&&!(s[k]==='}'&&dd===0)){if(s[k]==='{')dd++;if(s[k]==='}')dd--;k++}
+          spec=s.slice(j+1,k);j=k;
+        }
+        if(s[j]!=='}')throw new PyError('SyntaxError',"f-string: expecting '}'",line);
+        if(!exprSrc.trim())throw new PyError('SyntaxError','f-string: empty expression not allowed',line);
+        const sub=pyParseExpr(exprSrc,line,defNames);
+        const specNode=spec.includes('{')?{t:'fstr',parts:parseF(spec,line),line}:null;
+        parts.push({e:sub,conv,spec:specNode?null:spec,specNode});
+        i=j+1;continue;
+      }
+      if(c==='}'){if(s[i+1]==='}'){buf+='}';i+=2;continue}throw new PyError('SyntaxError',"f-string: single '}' is not allowed",line)}
+      buf+=c;i++;
+    }
+    if(buf)parts.push({s:buf});
+    return parts;
+  }
+  function postfix(){
+    let e=atom();
+    for(;;){
+      const t=toks[p];
+      if(isOp('(')){
+        p++;const args=[],kw=[];
+        while(!isOp(')')){
+          if(toks[p].k==='name'&&toks[p+1].k==='op'&&toks[p+1].v==='='&&!(toks[p+2]&&toks[p+2].k==='op'&&toks[p+2].v==='=')){
+            const n=toks[p].v;p+=2;kw.push({n,v:test()});
+          }else{
+            if(isOp('*'))throw synt('argument unpacking (*) is not supported by this tool');
+            const a=test();
+            if(isKw('for')){const c=compTail(a,t.line);args.push({t:'listcomp',...c,gen:true,line:t.line})}
+            else args.push(a);
+          }
+          if(isOp(','))p++;else break;
+        }
+        if(!isOp(')'))throw synt("'(' was never closed",t.line);
+        p++;
+        e={t:'call',f:e,args,kw,line:t.line};continue;
+      }
+      if(isOp('[')){
+        p++;
+        const sub=()=>{
+          let a=null,b=null,c=null,isSlice=false;
+          if(!isOp(':'))a=test();
+          if(isOp(':')){
+            isSlice=true;p++;
+            if(!isOp(':')&&!isOp(']'))b=test();
+            if(isOp(':')){p++;if(!isOp(']'))c=test()}
+          }
+          return isSlice?{t:'slice',a,b,c,line:t.line}:a;
+        };
+        const idx=sub();
+        if(!isOp(']'))throw synt("'[' was never closed",t.line);p++;
+        e={t:'index',o:e,i:idx,line:t.line};continue;
+      }
+      if(isOp('.')){
+        p++;const n=toks[p];if(n.k!=='name')throw synt();p++;
+        e={t:'attr',o:e,n:n.v,line:n.line};continue;
+      }
+      break;
+    }
+    return e;
+  }
+  function power(){
+    const b=postfix();
+    if(isOp('**')){const l=toks[p].line;p++;return {t:'bin',op:'**',l:b,r:factor(),line:l}}
+    return b;
+  }
+  function factor(){
+    if(isOp('-')||isOp('+')||isOp('~')){const o=toks[p++];return {t:'unary',op:o.v,e:factor(),line:o.line}}
+    return power();
+  }
+  function term(){
+    let l=factor();
+    while(isOp('*')||isOp('/')||isOp('//')||isOp('%')){const o=toks[p++];l={t:'bin',op:o.v,l,r:factor(),line:o.line}}
+    return l;
+  }
+  function arith(){
+    let l=term();
+    while(isOp('+')||isOp('-')){const o=toks[p++];l={t:'bin',op:o.v,l,r:term(),line:o.line}}
+    return l;
+  }
+  function comparison(){
+    const first=arith();const ops=[],rest=[];let line=toks[p].line;
+    for(;;){
+      let op=null;const t=toks[p];
+      if(t.k==='op'&&['<','>','==','!=','<=','>='].includes(t.v)){op=t.v;p++}
+      else if(isKw('in')){op='in';p++}
+      else if(isKw('not')&&toks[p+1].k==='name'&&toks[p+1].v==='in'){op='not in';p+=2}
+      else if(isKw('is')){p++;if(isKw('not')){p++;op='is not'}else op='is'}
+      if(!op)break;
+      ops.push(op);rest.push(arith());
+    }
+    if(!ops.length)return first;
+    return {t:'cmp',first,ops,rest,line};
+  }
+  function notTest(){
+    if(isKw('not')){const l=toks[p].line;p++;return {t:'not',e:notTest(),line:l}}
+    return comparison();
+  }
+  function andTest(){
+    let l=notTest();
+    while(isKw('and')){const o=toks[p++];l={t:'bool',op:'and',l,r:notTest(),line:o.line}}
+    return l;
+  }
+  function orTest(){
+    let l=andTest();
+    while(isKw('or')){const o=toks[p++];l={t:'bool',op:'or',l,r:andTest(),line:o.line}}
+    return l;
+  }
+  function test(){
+    const e=orTest();
+    if(isKw('if')){
+      const l=toks[p].line;p++;const c=orTest();
+      if(!isKw('else'))throw synt("expected 'else' after 'if' expression");
+      p++;const o=test();
+      return {t:'ifexp',c,a:e,b:o,line:l};
+    }
+    return e;
+  }
+  function testList(){ // a, b, c  -> tuple
+    const first=test();
+    if(!isOp(','))return first;
+    const items=[first];
+    while(isOp(',')){
+      p++;
+      if(toks[p].k==='nl'||isOp('=')||isOp(')')||isOp(':'))break;
+      items.push(test());
+    }
+    return {t:'tuple',items,line:first.line};
+  }
+  function targetList(){
+    const first=postfix();
+    if(!isOp(','))return first;
+    const items=[first];
+    while(isOp(',')){p++;if(isKw('in'))break;items.push(postfix())}
+    return {t:'tuple',items,line:first.line};
+  }
+  function checkTarget(t,line){
+    if(t.t==='name'||t.t==='index'||t.t==='attr')return;
+    if(t.t==='tuple'||t.t==='list'){t.items.forEach(x=>checkTarget(x,line));return}
+    if(t.t==='const')throw synt("cannot assign to literal here. Maybe you meant '==' instead of '='?",line);
+    if(t.t==='call')throw synt("cannot assign to function call here. Maybe you meant '==' instead of '='?",line);
+    throw synt('cannot assign to expression here. Maybe you meant "==" instead of "="?',line);
+  }
+  function condEq(){if(isOp('='))throw synt("invalid syntax. Maybe you meant '==' or ':=' instead of '='?")}
+  function endSimple(){
+    if(isOp(';')){p++;return}
+    if(toks[p].k==='nl'){p++;return}
+    if(toks[p].k==='eof')return;
+    throw synt('invalid syntax');
+  }
+  function block(headerLine,what){
+    eatOp(':',"expected ':'");
+    if(toks[p].k==='nl'){
+      p++;
+      if(toks[p].k!=='indent')throw new PyError('IndentationError','expected an indented block after '+what+' on line '+headerLine,toks[p].line);
+      p++;const body=[];
+      while(toks[p].k!=='dedent'&&toks[p].k!=='eof')body.push(stmt());
+      if(toks[p].k==='dedent')p++;
+      return body;
+    }
+    const s=simpleStmt();return [s];
+  }
+  function simpleStmt(){
+    const t=toks[p];const line=t.line;
+    if(t.k==='name'){
+      switch(t.v){
+        case 'pass':p++;endSimple();return {t:'pass',line};
+        case 'break':p++;endSimple();return {t:'break',line};
+        case 'continue':p++;endSimple();return {t:'continue',line};
+        case 'return':{p++;let v=null;if(toks[p].k!=='nl'&&toks[p].k!=='eof'&&!isOp(';'))v=testList();endSimple();return {t:'return',v,line}}
+        case 'global':{p++;const names=[];for(;;){if(toks[p].k!=='name')throw synt();names.push(toks[p++].v);if(isOp(','))p++;else break}endSimple();return {t:'global',names,line}}
+        case 'nonlocal':throw synt('nonlocal is not supported by this tool');
+        case 'import':{
+          p++;const n=toks[p];if(n.k!=='name')throw synt();p++;let as=n.v;
+          if(isKw('as')){p++;as=toks[p++].v}
+          endSimple();return {t:'import',mod:n.v,as,line};
+        }
+        case 'from':{
+          p++;const n=toks[p++];eatKw('import');const names=[];
+          if(isOp('*')){p++;names.push({n:'*',as:'*'})}
+          else for(;;){const x=toks[p++];let as=x.v;if(isKw('as')){p++;as=toks[p++].v}names.push({n:x.v,as});if(isOp(','))p++;else break}
+          endSimple();return {t:'from',mod:n.v,names,line};
+        }
+        case 'del':{p++;const tg=testList();endSimple();return {t:'del',target:tg,line}}
+        case 'assert':{p++;const c=test();let m=null;if(isOp(',')){p++;m=test()}endSimple();return {t:'assert',c,m,line}}
+        case 'try':case 'except':case 'finally':case 'with':case 'class':case 'raise':case 'yield':
+          throw synt("'"+t.v+"' is not supported by this tool (only the Python used in Book D1)");
+      }
+    }
+    const e=testList();
+    if(e.t==='name'&&e.n==='print'&&(toks[p].k==='str'||toks[p].k==='fstr'||toks[p].k==='int'||toks[p].k==='name'))
+      throw synt("Missing parentheses in call to 'print'. Did you mean print(...)?",line);
+    if(isOp('=')){
+      const targets=[e];let val;
+      while(isOp('=')){
+        p++;val=testList();
+        if(isOp('='))targets.push(val);
+      }
+      targets.forEach(x=>checkTarget(x,line));
+      endSimple();
+      return {t:'assign',targets,value:val,line};
+    }
+    const aug=['+=','-=','*=','/=','//=','%=','**='];
+    if(toks[p].k==='op'&&aug.includes(toks[p].v)){
+      const op=toks[p++].v.slice(0,-1);
+      checkTarget(e,line);if(e.t==='tuple')throw synt("'tuple' is an illegal expression for augmented assignment",line);
+      const val=testList();endSimple();
+      return {t:'aug',op,target:e,value:val,line};
+    }
+    if(isOp(':'))throw synt('invalid syntax');
+    endSimple();
+    return {t:'expr',e,line};
+  }
+  function stmt(){
+    const t=toks[p];const line=t.line;
+    if(t.k==='indent')throw new PyError('IndentationError','unexpected indent',line);
+    if(t.k==='dedent')throw synt('unexpected unindent',line);
+    if(t.k==='name'){
+      switch(t.v){
+        case 'if':{
+          p++;const branches=[];
+          let cond=test();condEq();branches.push({cond,line,body:block(line,"'if' statement")});let els=null;
+          for(;;){
+            if(isKw('elif')){const l=toks[p].line;p++;const c=test();condEq();branches.push({cond:c,line:l,body:block(l,"'elif' statement")});continue}
+            if(isKw('else')){const el=toks[p].line;p++;els=block(el,"'else' statement");}
+            break;
+          }
+          return {t:'if',branches,els,line};
+        }
+        case 'while':{p++;const cond=test();condEq();return {t:'while',cond,body:block(line,"'while' statement"),line}}
+        case 'for':{
+          p++;const target=targetList();checkTarget(target,line);
+          if(!isKw('in'))throw synt("invalid syntax. Maybe you forgot 'in'?");
+          p++;const iter=testList();
+          return {t:'for',target,iter,body:block(line,"'for' statement"),line};
+        }
+        case 'def':{
+          p++;const n=toks[p];if(n.k!=='name')throw synt();p++;defNames.add(n.v);
+          eatOp('(');const params=[];
+          while(!isOp(')')){
+            const a=toks[p];if(a.k!=='name')throw synt();p++;let def=null;
+            if(isOp('=')){p++;def=test()}
+            params.push({n:a.v,def});if(isOp(','))p++;else break;
+          }
+          eatOp(')');
+          return {t:'def',name:n.v,params,body:block(line,'function definition'),line};
+        }
+        case 'elif':case 'else':throw synt("invalid syntax: '"+t.v+"' must come after an if block, lined up with the 'if'");
+      }
+    }
+    return simpleStmt();
+  }
+  const body=[];
+  while(toks[p].k!=='eof'){
+    if(toks[p].k==='nl'){p++;continue}
+    body.push(stmt());
+  }
+  return {body,defNames};
+}
+function pyParseExpr(src,line,defNames){
+  const toks=pyTokenize(src.trim()).map(t=>({...t,line}));
+  // reuse the main parser by wrapping as a statement: parse "(src)" as expression statement
+  const r=pyParse('('+src.trim()+')\n');
+  const st=r.body[0];
+  if(!st||st.t!=='expr')throw new PyError('SyntaxError','invalid expression inside the f-string',line);
+  const fix=n=>{if(n&&typeof n==='object'){if('line' in n)n.line=line;for(const k in n){const v=n[k];if(Array.isArray(v))v.forEach(fix);else if(v&&typeof v==='object'&&!(v instanceof PyList))fix(v)}}};
+  fix(st.e);return st.e;
+}
+/* ---- builtins ---- */
+function makeBuiltins(ctx){
+  const B={};
+  const def=(n,fn)=>{B[n]=new PyBuiltin(n,fn)};
+  const argc=(n,args,min,max,line)=>{
+    if(args.length<min||(max!==undefined&&args.length>max)){
+      const want=max===min?min:(max===undefined?'at least '+min:min+' to '+max);
+      throw new PyError('TypeError',n+'() takes '+(max===min?'exactly ':'')+want+' argument'+(want==1?'':'s')+' ('+args.length+' given)',line);
+    }
+  };
+  def('print',(a,kw,l)=>{
+    const sep=kw.sep===undefined||kw.sep===null?' ':kw.sep,end=kw.end===undefined||kw.end===null?'\n':kw.end;
+    ctx.print(a.map(pyStr).join(sep),end);return null;
+  });
+  def('len',(a,kw,l)=>{
+    argc('len',a,1,1,l);const v=a[0];
+    if(typeof v==='string')return BigInt([...v].length);
+    if(v instanceof PyList||v instanceof PyTuple)return BigInt(v.a.length);
+    if(v instanceof PyDict)return BigInt(v.m.size);
+    if(v instanceof PyRange)return BigInt(v.len);
+    throw new PyError('TypeError',"object of type '"+tname(v)+"' has no len()",l);
+  });
+  def('int',(a,kw,l)=>{
+    if(!a.length)return 0n;const v=a[0];
+    if(typeof v==='boolean')return v?1n:0n;
+    if(isInt(v))return v;
+    if(isFloat(v)){if(!Number.isFinite(v))throw new PyError('OverflowError','cannot convert float '+pyFloatStr(v)+' to integer',l);return BigInt(Math.trunc(v))}
+    if(typeof v==='string'){
+      let base=a.length>1?Number(a[1]):10;
+      const s=v.trim().replace(/_/g,'');
+      if(base===10&&/^[+-]?\d+$/.test(s))return BigInt(s);
+      if(base!==10){const n=parseInt(s,base);if(!Number.isNaN(n)&&s.length)return BigInt(n)}
+      throw new PyError('ValueError','invalid literal for int() with base '+base+': '+reprStr(v),l);
+    }
+    throw new PyError('TypeError',"int() argument must be a string, a real number, not '"+tname(v)+"'",l);
+  });
+  def('float',(a,kw,l)=>{
+    if(!a.length)return 0;const v=a[0];
+    if(isNum(v))return Number(toNum(v));
+    if(typeof v==='string'){
+      const s=v.trim();
+      if(/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s))return parseFloat(s);
+      if(/^[+-]?inf(inity)?$/i.test(s))return s[0]==='-'?-Infinity:Infinity;
+      if(/^[+-]?nan$/i.test(s))return NaN;
+      throw new PyError('ValueError','could not convert string to float: '+reprStr(v),l);
+    }
+    throw new PyError('TypeError',"float() argument must be a string or a real number, not '"+tname(v)+"'",l);
+  });
+  def('str',(a)=>a.length?pyStr(a[0]):'');
+  def('bool',(a)=>a.length?truthy(a[0]):false);
+  def('abs',(a,kw,l)=>{argc('abs',a,1,1,l);const v=toNum(a[0]);if(!isNum(v))throw new PyError('TypeError',"bad operand type for abs(): '"+tname(a[0])+"'",l);return isInt(v)?(v<0n?-v:v):Math.abs(v)});
+  def('round',(a,kw,l)=>{
+    argc('round',a,1,2,l);const v=toNum(a[0]);
+    if(!isNum(v))throw new PyError('TypeError',"type "+tname(a[0])+" doesn't define __round__ method",l);
+    const nd=a.length>1&&a[1]!==null?Number(a[1]):null;
+    const r=(x)=>{const f=Math.floor(x),d=x-f;if(d<0.5)return f;if(d>0.5)return f+1;return f%2===0?f:f+1};
+    if(nd===null){if(isInt(v))return v;if(!Number.isFinite(v))throw new PyError('OverflowError','cannot convert float '+pyFloatStr(v)+' to integer',l);return BigInt(r(v))}
+    if(isInt(v)){if(nd>=0)return v;const m=10n**BigInt(-nd);const q=Number(v)/Number(m);return BigInt(r(q))*m}
+    {
+      const neg=v<0||Object.is(v,-0);const ab=Math.abs(v);
+      if(!Number.isFinite(v))return v;
+      const dig=nd<0?0:nd;
+      let out;
+      if(nd<0){const m=Math.pow(10,-nd);out=r(v/m)*m;return out}
+      const long=ab.toFixed(Math.min(100,dig+40));
+      const dot=long.indexOf('.');const keep=long.slice(0,dot+1+dig),rest=long.slice(dot+1+dig);
+      if(/^50*$/.test(rest)){
+        // exact tie: round half to even on the last kept digit
+        const lastc=keep.replace('.','').slice(-1);
+        out=Number(lastc)%2===0?Number(keep):Number(keep)+Math.pow(10,-dig);
+        out=Number(out.toFixed(dig));
+      }else out=Number(ab.toFixed(dig));
+      return neg?-out:out;
+    }
+  });
+  def('max',(a,kw,l)=>{
+    const items=a.length===1?iterOf(a[0],l):a;
+    if(!items.length)throw new PyError('ValueError','max() iterable argument is empty',l);
+    let m=items[0];for(const x of items)if(pyCmp(x,m,'>',l))m=x;return m});
+  def('min',(a,kw,l)=>{
+    const items=a.length===1?iterOf(a[0],l):a;
+    if(!items.length)throw new PyError('ValueError','min() iterable argument is empty',l);
+    let m=items[0];for(const x of items)if(pyCmp(x,m,'<',l))m=x;return m});
+  def('sum',(a,kw,l)=>{let s=a.length>1?a[1]:0n;for(const x of iterOf(a[0],l))s=pyBin('+',s,x,l);return s});
+  def('range',(a,kw,l)=>{
+    argc('range',a,1,3,l);
+    const n=a.map(x=>{if(typeof x==='boolean')return x?1n:0n;if(!isInt(x))throw new PyError('TypeError',"'"+tname(x)+"' object cannot be interpreted as an integer",l);return x});
+    if(n.length===1)return new PyRange(0n,n[0],1n);
+    const st=n.length>2?n[2]:1n;if(st===0n)throw new PyError('ValueError','range() arg 3 must not be zero',l);
+    return new PyRange(n[0],n[1],st);
+  });
+  def('list',(a,kw,l)=>new PyList(a.length?iterOf(a[0],l).slice():[]));
+  def('tuple',(a,kw,l)=>new PyTuple(a.length?iterOf(a[0],l).slice():[]));
+  def('dict',(a,kw,l)=>{const d=new PyDict();if(a.length)for(const it of iterOf(a[0],l)){const [k,v]=iterOf(it,l);d.m.set(hkey(k,l),[k,v])}for(const k in kw)d.m.set('s'+k,[k,kw[k]]);return d});
+  def('sorted',(a,kw,l)=>{
+    const arr=iterOf(a[0],l).slice();
+    if(kw.key)throw new PyError('TypeError','the key= option is not supported by this tool',l);
+    arr.sort((x,y)=>pyCmp(x,y,'<',l)?-1:pyCmp(y,x,'<',l)?1:0);
+    if(kw.reverse&&truthy(kw.reverse))arr.reverse();
+    return new PyList(arr)});
+  def('reversed',(a,kw,l)=>new PyList(iterOf(a[0],l).slice().reverse()));
+  def('enumerate',(a,kw,l)=>{const s=a.length>1?a[1]:0n;return new PyList(iterOf(a[0],l).map((x,i)=>new PyTuple([BigInt(i)+s,x])))});
+  def('zip',(a,kw,l)=>{const ls=a.map(x=>iterOf(x,l));const n=ls.length?Math.min(...ls.map(x=>x.length)):0;const o=[];for(let i=0;i<n;i++)o.push(new PyTuple(ls.map(x=>x[i])));return new PyList(o)});
+  def('ord',(a,kw,l)=>{if(typeof a[0]!=='string'||[...a[0]].length!==1)throw new PyError('TypeError','ord() expected a character, but string of length '+(typeof a[0]==='string'?[...a[0]].length:'?')+' found',l);return BigInt(a[0].codePointAt(0))});
+  def('chr',(a,kw,l)=>String.fromCodePoint(Number(a[0])));
+  def('repr',(a)=>pyRepr(a[0]));
+  def('type',(a,kw,l)=>"<class '"+tname(a[0])+"'>");
+  def('input',(a,kw,l)=>{throw new Error('input handled by executor')});
+  def('isinstance',(a,kw,l)=>{throw new PyError('NotImplementedError','isinstance is not supported by this tool',l)});
+  return B;
+}
+function strMethod(s,n,line){
+  const M={
+    upper:()=>s.toUpperCase(),lower:()=>s.toLowerCase(),title:()=>s.toLowerCase().replace(/(^|[^A-Za-z])([a-z])/g,(m,a,b)=>a+b.toUpperCase()),
+    capitalize:()=>s.charAt(0).toUpperCase()+s.slice(1).toLowerCase(),swapcase:()=>[...s].map(c=>c===c.toUpperCase()?c.toLowerCase():c.toUpperCase()).join(''),
+    strip:(a)=>{const cs=a!==undefined&&a!==null?a:' \t\n\r';let i=0,j=s.length;while(i<j&&cs.includes(s[i]))i++;while(j>i&&cs.includes(s[j-1]))j--;return s.slice(i,j)},
+    lstrip:(a)=>{const cs=a!==undefined&&a!==null?a:' \t\n\r';let i=0;while(i<s.length&&cs.includes(s[i]))i++;return s.slice(i)},
+    rstrip:(a)=>{const cs=a!==undefined&&a!==null?a:' \t\n\r';let j=s.length;while(j>0&&cs.includes(s[j-1]))j--;return s.slice(0,j)},
+    split:(sep,mx)=>{
+      if(sep===undefined||sep===null)return new PyList(s.split(/\s+/).filter(x=>x.length));
+      if(sep==='')throw new PyError('ValueError','empty separator',line);
+      return new PyList(s.split(sep));},
+    join:(it)=>{const items=iterOf(it,line);for(const x of items)if(typeof x!=='string')throw new PyError('TypeError','sequence item '+items.indexOf(x)+': expected str instance, '+tname(x)+' found',line);return items.join(s)},
+    replace:(a,b,c)=>{if(typeof a!=='string'||typeof b!=='string')throw new PyError('TypeError','replace() arguments must be str',line);return s.split(a).join(b)},
+    find:(a,st)=>BigInt(s.indexOf(a,st===undefined?0:Number(st))),
+    rfind:(a)=>BigInt(s.lastIndexOf(a)),
+    index:(a)=>{const i=s.indexOf(a);if(i<0)throw new PyError('ValueError','substring not found',line);return BigInt(i)},
+    count:(a)=>BigInt(a===''?s.length+1:s.split(a).length-1),
+    startswith:(a)=>a instanceof PyTuple?a.a.some(x=>s.startsWith(x)):s.startsWith(a),
+    endswith:(a)=>a instanceof PyTuple?a.a.some(x=>s.endsWith(x)):s.endsWith(a),
+    isdigit:()=>/^[0-9]+$/.test(s),isnumeric:()=>/^[0-9]+$/.test(s),isalpha:()=>/^[A-Za-z]+$/.test(s),isalnum:()=>/^[A-Za-z0-9]+$/.test(s),
+    isspace:()=>/^\s+$/.test(s),isupper:()=>/[A-Z]/.test(s)&&s===s.toUpperCase(),islower:()=>/[a-z]/.test(s)&&s===s.toLowerCase(),
+    zfill:(w)=>{const sg=/^[+-]/.test(s)?s[0]:'';return sg+s.slice(sg.length).padStart(Number(w)-sg.length,'0')},
+    center:(w,f)=>{w=Number(w);f=f||' ';const pad=w-s.length;if(pad<=0)return s;const l=Math.floor(pad/2)+(pad&w&1?1:0);return f.repeat(pad-Math.floor(pad/2)).slice(0,0)+f.repeat(l)+s+f.repeat(pad-l)},
+    ljust:(w,f)=>s.padEnd(Number(w),f||' '),rjust:(w,f)=>s.padStart(Number(w),f||' '),
+    format:(...args)=>{
+      let k=0;const kw=args.length&&args[args.length-1] instanceof KW?args.pop().o:{};
+      return s.replace(/\{\{|\}\}|\{([^{}:!]*)(?:!([rs]))?(?::([^{}]*))?\}/g,(m,key,conv,spec)=>{
+        if(m==='{{')return '{';if(m==='}}')return '}';
+        let v;
+        if(key===''||key===undefined){if(k>=args.length)throw new PyError('IndexError','Replacement index '+k+' out of range for positional args tuple',line);v=args[k++]}
+        else if(/^\d+$/.test(key)){if(+key>=args.length)throw new PyError('IndexError','Replacement index '+key+' out of range for positional args tuple',line);v=args[+key]}
+        else{if(!(key in kw))throw new PyError('KeyError',reprStr(key),line);v=kw[key]}
+        if(conv==='r')v=pyRepr(v);
+        return fmtSpec(v,spec||'',line);
+      });
+    }
+  };
+  return M[n];
+}
+class KW{constructor(o){this.o=o}}
+function listMethod(l,n,line){
+  const M={
+    append:(x)=>{l.a.push(x);return null},
+    extend:(x)=>{l.a.push(...iterOf(x,line));return null},
+    insert:(i,x)=>{let k=Number(i);if(k<0)k=Math.max(0,l.a.length+k);if(k>l.a.length)k=l.a.length;l.a.splice(k,0,x);return null},
+    remove:(x)=>{const i=l.a.findIndex(y=>pyEq(x,y));if(i<0)throw new PyError('ValueError','list.remove(x): x not in list',line);l.a.splice(i,1);return null},
+    pop:(i)=>{if(!l.a.length)throw new PyError('IndexError','pop from empty list',line);let k=i===undefined?l.a.length-1:Number(i);if(k<0)k+=l.a.length;if(k<0||k>=l.a.length)throw new PyError('IndexError','pop index out of range',line);return l.a.splice(k,1)[0]},
+    index:(x)=>{const i=l.a.findIndex(y=>pyEq(x,y));if(i<0)throw new PyError('ValueError',pyRepr(x)+' is not in list',line);return BigInt(i)},
+    count:(x)=>BigInt(l.a.filter(y=>pyEq(x,y)).length),
+    reverse:()=>{l.a.reverse();return null},
+    sort:(kwo)=>{
+      if(kwo&&kwo.key)throw new PyError('TypeError','the key= option is not supported by this tool',line);
+      l.a.sort((x,y)=>pyCmp(x,y,'<',line)?-1:pyCmp(y,x,'<',line)?1:0);
+      if(kwo&&kwo.reverse&&truthy(kwo.reverse))l.a.reverse();return null},
+    clear:()=>{l.a.length=0;return null},
+    copy:()=>new PyList(l.a.slice())
+  };
+  return M[n];
+}
+function tupleMethod(t,n,line){
+  const M={count:(x)=>BigInt(t.a.filter(y=>pyEq(x,y)).length),index:(x)=>{const i=t.a.findIndex(y=>pyEq(x,y));if(i<0)throw new PyError('ValueError','tuple.index(x): x not in tuple',line);return BigInt(i)}};
+  return M[n];
+}
+function dictMethod(d,n,line){
+  const M={
+    keys:()=>new PyList([...d.m.values()].map(e=>e[0])),
+    values:()=>new PyList([...d.m.values()].map(e=>e[1])),
+    items:()=>new PyList([...d.m.values()].map(e=>new PyTuple([e[0],e[1]]))),
+    get:(k,df)=>{const e=d.m.get(hkey(k,line));return e?e[1]:(df===undefined?null:df)},
+    pop:(k,df)=>{const h=hkey(k,line);const e=d.m.get(h);if(!e){if(df!==undefined)return df;throw new PyError('KeyError',pyRepr(k),line)}d.m.delete(h);return e[1]},
+    update:(o)=>{if(o instanceof PyDict)for(const [h,e] of o.m)d.m.set(h,e);return null},
+    clear:()=>{d.m.clear();return null},copy:()=>{const n=new PyDict();for(const [h,e] of d.m)n.m.set(h,e);return n},
+    setdefault:(k,df)=>{const h=hkey(k,line);if(!d.m.has(h))d.m.set(h,[k,df===undefined?null:df]);return d.m.get(h)[1]}
+  };
+  return M[n];
+}
+function makeModules(ctx){
+  const f=(n,fn)=>new PyBuiltin(n,fn);
+  const fl=v=>Number(toNum(v));
+  const mathM=new PyModule('math',{
+    sqrt:f('sqrt',(a,k,l)=>{const x=fl(a[0]);if(x<0)throw new PyError('ValueError','math domain error',l);return Math.sqrt(x)}),
+    floor:f('floor',(a)=>isInt(a[0])?a[0]:BigInt(Math.floor(fl(a[0])))),ceil:f('ceil',(a)=>isInt(a[0])?a[0]:BigInt(Math.ceil(fl(a[0])))),
+    fabs:f('fabs',(a)=>Math.abs(fl(a[0]))),pow:f('pow',(a)=>Math.pow(fl(a[0]),fl(a[1]))),pi:Math.PI,e:Math.E,
+    sin:f('sin',(a)=>Math.sin(fl(a[0]))),cos:f('cos',(a)=>Math.cos(fl(a[0]))),tan:f('tan',(a)=>Math.tan(fl(a[0]))),
+    log:f('log',(a,k,l)=>{const x=fl(a[0]);if(x<=0)throw new PyError('ValueError','math domain error',l);return a.length>1?Math.log(x)/Math.log(fl(a[1])):Math.log(x)}),
+    log10:f('log10',(a)=>Math.log10(fl(a[0]))),
+    factorial:f('factorial',(a,k,l)=>{let n=a[0];if(!isInt(n)||n<0n)throw new PyError('ValueError','factorial() not defined for negative values',l);let r=1n;for(let i=2n;i<=n;i++)r*=i;return r}),
+    gcd:f('gcd',(a)=>{let x=a[0]<0n?-a[0]:a[0],y=a[1]<0n?-a[1]:a[1];while(y){[x,y]=[y,x%y]}return x})
+  });
+  const randM=new PyModule('random',{
+    randint:f('randint',(a,k,l)=>{const lo=Number(a[0]),hi=Number(a[1]);if(hi<lo)throw new PyError('ValueError','empty range for randrange()',l);return BigInt(lo+Math.floor(Math.random()*(hi-lo+1)))}),
+    random:f('random',()=>Math.random()),
+    choice:f('choice',(a,k,l)=>{const it=iterOf(a[0],l);if(!it.length)throw new PyError('IndexError','Cannot choose from an empty sequence',l);return it[Math.floor(Math.random()*it.length)]}),
+    shuffle:f('shuffle',(a)=>{const x=a[0].a;for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return null}),
+    seed:f('seed',()=>null)
+  });
+  return {math:mathM,random:randM};
+}
+/* ---- executor ---- */
+const PY_MAXSTEPS=3000000;
+function makePyRun(code){
+  const prog=pyParse(code);
+  const ctx={steps:0,stop:false,note:'',segs:[],depth:0,
+    print(t,end){this.segs.push({k:'out',t:t+(end===undefined?'\n':end)})},
+    echo(t){this.segs.push({k:'in',t:t})}};
+  const globalFrame={label:'Global',vars:new Map(),isGlobal:true,globals:new Set()};
+  const frames=[globalFrame];
+  const B=makeBuiltins(ctx);
+  const MODS=makeModules(ctx);
+  const modsLoaded=new Map();
+  const err=(t,m,l)=>new PyError(t,m,l);
+  function lookup(name,fr,line){
+    if(fr.vars.has(name)&&!fr.globals.has(name))return fr.vars.get(name);
+    if(globalFrame.vars.has(name))return globalFrame.vars.get(name);
+    if(name in B)return B[name];
+    let hint='';
+    const low=name.toLowerCase();
+    for(const k of fr.vars.keys())if(k.toLowerCase()===low&&k!==name){hint=". Did you mean: '"+k+"'?";break}
+    if(!hint)for(const k of globalFrame.vars.keys())if(k.toLowerCase()===low&&k!==name){hint=". Did you mean: '"+k+"'?";break}
+    if(!hint)for(const k of Object.keys(B))if(k===low&&k!==name){hint=". Did you mean: '"+k+"'?";break}
+    throw err('NameError',"name '"+name+"' is not defined"+hint,line);
+  }
+  function store(name,v,fr){
+    if(fr.globals.has(name))globalFrame.vars.set(name,v);else fr.vars.set(name,v);
+  }
+  function* evAll(list,fr){const o=[];for(const x of list)o.push(yield* ev(x,fr));return o}
+  function* ev(n,fr){
+    switch(n.t){
+      case 'const':return n.v;
+      case 'name':return lookup(n.n,fr,n.line);
+      case 'fstr':return yield* evF(n.parts,fr,n.line);
+      case 'list':return new PyList(yield* evAll(n.items,fr));
+      case 'tuple':return new PyTuple(yield* evAll(n.items,fr));
+      case 'dict':{const d=new PyDict();for(let i=0;i<n.keys.length;i++){const k=yield* ev(n.keys[i],fr);const v=yield* ev(n.vals[i],fr);d.m.set(hkey(k,n.line),[k,v])}return d}
+      case 'listcomp':{
+        const it=iterOf(yield* ev(n.iter,fr),n.line);const out=[];
+        const tmp={label:fr.label,vars:new Map(fr.vars),globals:fr.globals,isGlobal:fr.isGlobal};
+        for(const x of it){
+          yield* assignTo(n.target,x,tmp,true);
+          if(n.cond&&!truthy(yield* ev(n.cond,tmp)))continue;
+          out.push(yield* ev(n.elt,tmp));
+        }
+        return new PyList(out);
+      }
+      case 'lambda':{const f=new PyFunc('<lambda>',n.params,[{t:'return',v:n.body,line:n.line}],n.line);f.defaults=[];for(const p of n.params)f.defaults.push(p.def?yield* ev(p.def,fr):undefined);return f}
+      case 'unary':{
+        const v=yield* ev(n.e,fr);
+        if(n.op==='-'){const x=toNum(v);if(!isNum(x))throw err('TypeError',"bad operand type for unary -: '"+tname(v)+"'",n.line);return isInt(x)?-x:-x}
+        if(n.op==='+'){const x=toNum(v);if(!isNum(x))throw err('TypeError',"bad operand type for unary +: '"+tname(v)+"'",n.line);return x}
+        if(n.op==='~'){if(!isInt(toNum(v)))throw err('TypeError',"bad operand type for unary ~: '"+tname(v)+"'",n.line);return ~toNum(v)}
+        break}
+      case 'not':return !truthy(yield* ev(n.e,fr));
+      case 'bool':{
+        const l=yield* ev(n.l,fr);
+        if(n.op==='and')return truthy(l)?yield* ev(n.r,fr):l;
+        return truthy(l)?l:yield* ev(n.r,fr)}
+      case 'ifexp':return truthy(yield* ev(n.c,fr))?yield* ev(n.a,fr):yield* ev(n.b,fr);
+      case 'bin':{
+        const a=yield* ev(n.l,fr),b=yield* ev(n.r,fr);
+        return pyBin(n.op,a,b,n.line)}
+      case 'cmp':{
+        let left=yield* ev(n.first,fr);
+        for(let i=0;i<n.ops.length;i++){
+          const right=yield* ev(n.rest[i],fr);const op=n.ops[i];let r;
+          switch(op){
+            case '==':r=pyEq(left,right);break;case '!=':r=!pyEq(left,right);break;
+            case '<':case '>':case '<=':case '>=':r=pyCmp(left,right,op,n.line);break;
+            case 'in':case 'not in':{
+              let f;
+              if(typeof right==='string'){if(typeof left!=='string')throw err('TypeError',"'in <string>' requires string as left operand, not "+tname(left),n.line);f=right.includes(left)}
+              else if(right instanceof PyDict)f=right.m.has(hkey(left,n.line));
+              else f=iterOf(right,n.line).some(x=>pyEq(x,left));
+              r=op==='in'?f:!f;break}
+            case 'is':r=left===right||(left===null&&right===null);break;
+            case 'is not':r=!(left===right);break;
+          }
+          if(!r)return false;left=right;
+        }
+        return true}
+      case 'index':{
+        const o=yield* ev(n.o,fr);
+        const i=n.i.t==='slice'?new PySlice(n.i.a?yield* ev(n.i.a,fr):null,n.i.b?yield* ev(n.i.b,fr):null,n.i.c?yield* ev(n.i.c,fr):null):yield* ev(n.i,fr);
+        return getItem(o,i,n.line)}
+      case 'attr':{
+        const o=yield* ev(n.o,fr);
+        return getAttr(o,n.n,n.line)}
+      case 'call':return yield* evCall(n,fr);
+    }
+    throw err('SyntaxError','this kind of expression is not supported by the tool',n.line);
+  }
+  function getAttr(o,name,line){
+    if(o instanceof PyModule){if(name in o.attrs)return o.attrs[name];throw err('AttributeError',"module '"+o.name+"' has no attribute '"+name+"'",line)}
+    let m;
+    if(typeof o==='string')m=strMethod(o,name,line);
+    else if(o instanceof PyList)m=listMethod(o,name,line);
+    else if(o instanceof PyTuple)m=tupleMethod(o,name,line);
+    else if(o instanceof PyDict)m=dictMethod(o,name,line);
+    if(!m)throw err('AttributeError',"'"+tname(o)+"' object has no attribute '"+name+"'",line);
+    const bm=new PyBuiltin(name,(a,kw)=>{
+      if(o instanceof PyList&&name==='sort')return m(kw);
+      if(typeof o==='string'&&name==='format')return m(...a,new KW(kw));
+      return m(...a);
+    });
+    bm.bound=true;return bm;
+  }
+  function* evF(parts,fr,line){
+    let s='';
+    for(const p of parts){
+      if(p.s!==undefined){s+=p.s;continue}
+      let v=yield* ev(p.e,fr);
+      if(p.conv==='r')v=pyRepr(v);else if(p.conv==='s')v=pyStr(v);
+      let spec=p.spec;
+      if(p.specNode)spec=yield* evF(p.specNode.parts,fr,line);
+      s+=fmtSpec(v,spec,line);
+    }
+    return s;
+  }
+  function* evCall(n,fr){
+    const f=yield* ev(n.f,fr);
+    const args=yield* evAll(n.args,fr);
+    const kw={};for(const k of n.kw)kw[k.n]=yield* ev(k.v,fr);
+    return yield* callFn(f,args,kw,n.line,fr,n);
+  }
+  function* callFn(f,args,kw,line,fr,node){
+    if(f instanceof PyBuiltin){
+      if(f.name==='input'&&!f.bound){
+        const prompt=args.length?pyStr(args[0]):'';
+        const raw=yield {t:'input',label:prompt||'input()'};
+        ctx.echo(prompt+raw+'\n');
+        ctx.note=(ctx.note?ctx.note+'; ':'')+'input() gives '+reprStr(raw);
+        return raw;
+      }
+      return f.fn(args,kw,line);
+    }
+    if(f instanceof PyFunc){
+      if(frames.length>60)throw err('RecursionError','maximum recursion depth exceeded',line);
+      const np=f.params.length;
+      if(args.length>np)throw err('TypeError',f.name+'() takes '+np+' positional argument'+(np===1?'':'s')+' but '+args.length+' '+(args.length===1?'was':'were')+' given',line);
+      const vars=new Map();
+      for(let i=0;i<np;i++){
+        const p=f.params[i];
+        if(i<args.length)vars.set(p.n,args[i]);
+        else if(p.n in kw)vars.set(p.n,kw[p.n]);
+        else if(f.defaults&&f.defaults[i]!==undefined)vars.set(p.n,f.defaults[i]);
+        else if(f.defvals&&f.defvals[i]!==undefined)vars.set(p.n,f.defvals[i]);
+        else{
+          const miss=f.params.slice(i).filter(q=>!(q.n in kw)&&!(f.defvals&&f.defvals[f.params.indexOf(q)]!==undefined));
+          throw err('TypeError',f.name+"() missing "+miss.length+" required positional argument"+(miss.length===1?'':'s')+": "+miss.map(q=>"'"+q.n+"'").join(' and '),line);
+        }
+      }
+      for(const k in kw)if(!f.params.some(q=>q.n===k))throw err('TypeError',f.name+"() got an unexpected keyword argument '"+k+"'",line);
+      const label=f.name+'('+f.params.map(q=>pyRepr(vars.get(q.n))).join(', ')+')';
+      const nf={label,vars,globals:new Set(),isGlobal:false,fname:f.name};
+      frames.push(nf);
+      ctx.note='call '+label+': the parameters get their values';
+      let res;
+      try{res=yield* execBody(f.body,nf)}
+      finally{}
+      frames.pop();
+      const val=res&&res.ctl==='return'?res.value:null;
+      ctx.note=f.name+' returns '+pyRepr(val);
+      yield {t:'next',line:node?node.line:line,back:true};
+      return val;
+    }
+    throw err('TypeError',"'"+tname(f)+"' object is not callable",line);
+  }
+  function* assignTo(t,v,fr,quiet){
+    switch(t.t){
+      case 'name':store(t.n,v,fr);return;
+      case 'index':{
+        const o=yield* ev(t.o,fr);
+        if(t.i.t==='slice')throw err('TypeError','slice assignment is not supported by this tool',t.line);
+        const i=yield* ev(t.i,fr);setItem(o,i,v,t.line);return}
+      case 'tuple':case 'list':{
+        const items=iterOf(v,t.line);
+        if(items.length!==t.items.length)throw err('ValueError',items.length<t.items.length?'not enough values to unpack (expected '+t.items.length+', got '+items.length+')':'too many values to unpack (expected '+t.items.length+')',t.line);
+        for(let i=0;i<t.items.length;i++)yield* assignTo(t.items[i],items[i],fr,quiet);return}
+      case 'attr':throw err('AttributeError',"'"+tname((yield* ev(t.o,fr)))+"' object attribute '"+t.n+"' is read-only",t.line);
+    }
+    throw err('SyntaxError','cannot assign here',t.line);
+  }
+  function tgtLabel(t,fr){
+    try{
+      if(t.t==='name')return t.n;
+      if(t.t==='index'){
+        const o=runSync(t.o,fr),i=t.i.t==='slice'?null:runSync(t.i,fr);
+        return (t.o.t==='name'?t.o.n:'…')+'['+(i===undefined||i===null?'…':pyRepr(i))+']';
+      }
+      if(t.t==='tuple')return t.items.map(x=>tgtLabel(x,fr)).join(', ');
+    }catch(e){}
+    return '…';
+  }
+  /* evaluate a pure sub-expression without pausing (used only for the explanations) */
+  function runSync(n,fr){
+    const g=ev(n,fr);const r=g.next();
+    if(!r.done)throw new Error('needs a pause');
+    return r.value;
+  }
+  function sub(n,fr){
+    const w=c=>(c.t==='bin'||c.t==='cmp'||c.t==='bool'||c.t==='ifexp')?'('+sub(c,fr)+')':sub(c,fr);
+    try{
+      switch(n.t){
+        case 'const':return pyRepr(n.v);
+        case 'name':{const v=lookup(n.n,fr,n.line);return (v instanceof PyList||v instanceof PyDict||v instanceof PyFunc||v instanceof PyBuiltin||v instanceof PyModule||v instanceof PyTuple||v instanceof PyRange)?n.n:pyRepr(v)}
+        case 'bin':return w(n.l)+' '+n.op+' '+w(n.r);
+        case 'cmp':return [w(n.first)].concat(n.rest.map((r,i)=>n.ops[i]+' '+w(r))).join(' ');
+        case 'bool':return w(n.l)+' '+n.op+' '+w(n.r);
+        case 'not':return 'not '+w(n.e);
+        case 'unary':return n.op+w(n.e);
+        case 'index':case 'attr':case 'call':{
+          if(n.t==='call'&&n.f.t==='name'&&(n.f.n==='input'||prog.defNames.has(n.f.n)||/^(print)$/.test(n.f.n)))return n.f.n+'(…)';
+          if(n.t==='call'&&n.f.t==='attr'&&/^(append|pop|remove|insert|sort|reverse|extend|clear|update)$/.test(n.f.n))return '…';
+          const v=runSync(n,fr);return pyRepr(v)}
+        case 'list':return '['+n.items.map(x=>sub(x,fr)).join(', ')+']';
+        case 'tuple':return '('+n.items.map(x=>sub(x,fr)).join(', ')+(n.items.length===1?',':'')+')';
+      }
+    }catch(e){}
+    return '…';
+  }
+  function* execBody(stmts,fr){
+    for(const s of stmts){
+      const r=yield* execStmt(s,fr);
+      if(r)return r;
+    }
+    return null;
+  }
+  function tick(line){
+    if(ctx.stop)throw new StopSignal();
+    if(++ctx.steps>PY_MAXSTEPS)throw err('RuntimeError','Stopped: this looks like an infinite loop. Check that the loop condition can become false.',line);
+  }
+  function* execStmt(s,fr){
+    tick(s.line);
+    switch(s.t){
+      case 'pass':yield {t:'next',line:s.line};ctx.note='pass: do nothing';return null;
+      case 'break':yield {t:'next',line:s.line};ctx.note='break: leave the loop';return {ctl:'break'};
+      case 'continue':yield {t:'next',line:s.line};ctx.note='continue: jump to the next round of the loop';return {ctl:'continue'};
+      case 'global':yield {t:'next',line:s.line};for(const n of s.names)fr.globals.add(n);ctx.note='global '+s.names.join(', ');return null;
+      case 'import':{
+        yield {t:'next',line:s.line};
+        if(!MODS[s.mod])throw err('ModuleNotFoundError',"No module named '"+s.mod+"' (this tool has math and random)",s.line);
+        store(s.as,MODS[s.mod],fr);ctx.note='import '+s.mod;return null}
+      case 'from':{
+        yield {t:'next',line:s.line};
+        const m=MODS[s.mod];if(!m)throw err('ModuleNotFoundError',"No module named '"+s.mod+"' (this tool has math and random)",s.line);
+        for(const x of s.names){
+          if(x.n==='*'){for(const k in m.attrs)store(k,m.attrs[k],fr);continue}
+          if(!(x.n in m.attrs))throw err('ImportError',"cannot import name '"+x.n+"' from '"+s.mod+"'",s.line);
+          store(x.as,m.attrs[x.n],fr);
+        }
+        ctx.note='from '+s.mod+' import '+s.names.map(x=>x.n).join(', ');return null}
+      case 'def':{
+        yield {t:'next',line:s.line};
+        const f=new PyFunc(s.name,s.params,s.body,s.line);
+        f.defvals=[];for(const p of s.params)f.defvals.push(p.def?yield* ev(p.def,fr):undefined);
+        store(s.name,f,fr);ctx.note='def '+s.name+': the function is stored (its body runs only when it is called)';return null}
+      case 'expr':{
+        yield {t:'next',line:s.line};
+        const isCall=s.e.t==='call';
+        const v=yield* ev(s.e,fr);
+        if(isCall&&s.e.f.t==='name'&&s.e.f.n==='print'){ctx.note='print: '+(ctx.segs.length&&ctx.segs[ctx.segs.length-1].k==='out'?JSON.stringify(ctx.segs[ctx.segs.length-1].t).slice(1,-1).replace(/\\n$/,''):'')}
+        else if(isCall&&!ctx.note.startsWith('call ')&&!ctx.note.endsWith('returns '+pyRepr(v))){ctx.note=sub(s.e,fr).replace(/…$/,'')||''; if(ctx.note==='…')ctx.note=''}
+        return null}
+      case 'assign':{
+        yield {t:'next',line:s.line};
+        const v=yield* ev(s.value,fr);
+        const labels=s.targets.map(t=>tgtLabel(t,fr));
+        for(const t of s.targets)yield* assignTo(t,v,fr);
+        const sb=sub(s.value,fr),res=pyRepr(v);
+        ctx.note=labels.join(' = ')+' = '+(sb===res||sb==='…'||s.value.t==='const'?res:sb+' = '+res);
+        return null}
+      case 'aug':{
+        yield {t:'next',line:s.line};
+        const cur=yield* ev(s.target,fr);
+        const rhs=yield* ev(s.value,fr);
+        let nv;
+        if(s.op==='+'&&cur instanceof PyList){nv=cur;cur.a.push(...iterOf(rhs,s.line))}
+        else nv=pyBin(s.op,cur,rhs,s.line);
+        const label=tgtLabel(s.target,fr);
+        yield* assignTo(s.target,nv,fr);
+        ctx.note=label+' = '+pyRepr(cur)+' '+s.op+' '+pyRepr(rhs)+' = '+pyRepr(nv);
+        return null}
+      case 'del':{
+        yield {t:'next',line:s.line};
+        const t=s.target;
+        if(t.t==='index'){const o=yield* ev(t.o,fr),i=yield* ev(t.i,fr);
+          if(o instanceof PyList){const k=toIdx(i,o.a.length,s.line,'list');if(k<0||k>=o.a.length)throw err('IndexError','list assignment index out of range',s.line);o.a.splice(k,1)}
+          else if(o instanceof PyDict){if(!o.m.delete(hkey(i,s.line)))throw err('KeyError',pyRepr(i),s.line)}
+          else throw err('TypeError',"'"+tname(o)+"' object doesn't support item deletion",s.line)}
+        else if(t.t==='name'){if(!fr.vars.delete(t.n))throw err('NameError',"name '"+t.n+"' is not defined",s.line)}
+        ctx.note='del';return null}
+      case 'assert':{
+        yield {t:'next',line:s.line};
+        const c=truthy(yield* ev(s.c,fr));
+        if(!c)throw err('AssertionError',s.m?pyStr(yield* ev(s.m,fr)):'',s.line);
+        ctx.note='assert is true';return null}
+      case 'return':{
+        yield {t:'next',line:s.line};
+        const v=s.v?yield* ev(s.v,fr):null;
+        if(fr.isGlobal)throw err('SyntaxError',"'return' outside function",s.line);
+        const sb=s.v?sub(s.v,fr):'None';
+        ctx.note='return '+(sb===pyRepr(v)||sb==='…'?pyRepr(v):sb+' = '+pyRepr(v));
+        return {ctl:'return',value:v}}
+      case 'if':{
+        for(let bi=0;bi<s.branches.length;bi++){
+          const b=s.branches[bi];
+          yield {t:'next',line:b.line};
+          const c=truthy(yield* ev(b.cond,fr));
+          const more=bi<s.branches.length-1;
+          ctx.note=sub(b.cond,fr)+'  is  '+(c?'True: run the indented lines':'False: '+(more?'check the next condition':(s.els?'go to the else part':'skip the indented lines')));
+          if(c)return yield* execBody(b.body,fr);
+        }
+        if(s.els)return yield* execBody(s.els,fr);
+        return null}
+      case 'while':{
+        for(;;){
+          yield {t:'next',line:s.line};
+          const c=truthy(yield* ev(s.cond,fr));
+          ctx.note=sub(s.cond,fr)+'  is  '+(c?'True: run the loop body':'False: leave the loop');
+          if(!c)break;
+          const r=yield* execBody(s.body,fr);
+          if(r){if(r.ctl==='break')break;if(r.ctl==='return')return r}
+          tick(s.line);
+        }
+        return null}
+      case 'for':{
+        yield {t:'next',line:s.line};
+        const itv=yield* ev(s.iter,fr);
+        let items,live=null;
+        if(itv instanceof PyList)live=itv;else items=iterOf(itv,s.line);
+        const get=k=>live?(k<live.a.length?live.a[k]:undefined):(k<items.length?items[k]:undefined);
+        const total=()=>live?live.a.length:items.length;
+        const showTotal=itv instanceof PyRange||!live?total():null;
+        let k=0;
+        for(;;){
+          const x=get(k);
+          if(k>=total()){
+            ctx.note=k===0?'nothing to loop over: the loop body is skipped':'no more items: the loop ends';
+            break;
+          }
+          yield* assignTo(s.target,x,fr);
+          ctx.note=tgtLabel(s.target,fr)+' = '+pyRepr(x)+'   (round '+(k+1)+(showTotal!==null?' of '+showTotal:'')+')';
+          const r=yield* execBody(s.body,fr);
+          k++;
+          if(r){if(r.ctl==='break')break;if(r.ctl==='return')return r}
+          tick(s.line);
+          yield {t:'next',line:s.line};
+        }
+        return null}
+    }
+    throw err('SyntaxError','this statement is not supported by the tool',s.line);
+  }
+  function* main(){
+    // the very first pause happens inside execBody
+    const r=yield* execBody(prog.body,globalFrame);
+    if(r&&r.ctl==='return')throw err('SyntaxError',"'return' outside function",null);
+  }
+  const gen=main();
+  return {lang:'py',gen,ctx,warns:[],
+    snap(){
+      return frames.map(fr=>({label:fr.label,isGlobal:fr.isGlobal,fname:fr.fname,vars:[...fr.vars].filter(([n,v])=>!(v instanceof PyFunc)&&!(v instanceof PyModule)&&!(v instanceof PyBuiltin)).map(([n,v])=>({n,v:descPy(v)}))}));
+    }};
+}
+function descPy(v){
+  if(v instanceof PyList||v instanceof PyTuple){
+    const d={tp:v instanceof PyList?'list':'tuple',txt:pyRepr(v),items:v.a.map(x=>pyRepr(x)),base:0};
+    if(v.a.length&&v.a.every(x=>(x instanceof PyList||x instanceof PyTuple)&&x.a.length&&x.a.every(y=>!(y instanceof PyList||y instanceof PyTuple))))d.rows=v.a.map(r=>r.a.map(y=>pyRepr(y)));
+    return d}
+  if(v instanceof PyDict)return {tp:'dict',txt:pyRepr(v)};
+  if(v instanceof PyRange)return {tp:'range',txt:pyStr(v)};
+  const tp=tname(v);
+  return {tp:tp==='NoneType'?'None':tp,txt:pyRepr(v)};
+}
+
+const EXAMPLES=[
+ {t:'Assignment: swap two values',c:`// Assignment uses the ← arrow
+A ← 5
+B ← 8
+Temp ← A
+A ← B
+B ← Temp
+Output "A =", A
+Output "B =", B
+`},
+ {t:'Input and if … else',c:`Input mark
+if (mark >= 50) then
+    Output "Pass"
+else
+    Output "Fail"
+`,i:['65']},
+ {t:'if … else if … else (grades)',c:`Input mark
+if (mark >= 80) then
+    Output "Grade A"
+else if (mark >= 60) then
+    Output "Grade B"
+else if (mark >= 50) then
+    Output "Grade C"
+else
+    Output "Fail"
+`,i:['72']},
+ {t:'for loop: sum 1 to 10',c:`total ← 0
+for i from 1 to 10
+    total ← total + i
+    Output i, total
+Output "Sum =", total
+`},
+ {t:'for loop: count down',c:`for i from 10 down to 1
+    Output i
+Output "Go!"
+`},
+ {t:'while loop: multiples of 17',c:`num ← 17
+while (num < 100)
+    Output num
+    num ← num + 17
+`},
+ {t:'do-while loop: claw machine',c:`coins ← 0
+do
+    Output "Insert coin"
+    coins ← coins + 1
+while (coins < 5)
+Output "Start the claw"
+`},
+ {t:'repeat-until loop: guessing game',c:`secret ← 7
+repeat
+    Input guess
+    if (guess < secret) then
+        Output "Too small"
+    else if (guess > secret) then
+        Output "Too big"
+until (guess = secret)
+Output "Bingo!"
+`,i:['3','9','7']},
+ {t:'Array: load and print',c:`// Array positions start at 1
+for k from 1 to 10
+    num[k] ← k * 10
+for k from 1 to 10
+    Output num[k]
+`},
+ {t:'Array: largest and smallest',c:`AR ← 20, 5, 3, 10, 15
+largest ← AR[1]
+smallest ← AR[1]
+for i from 2 to 5
+    if (AR[i] > largest) then
+        largest ← AR[i]
+    if (AR[i] < smallest) then
+        smallest ← AR[i]
+Output "Largest:", largest
+Output "Smallest:", smallest
+`},
+ {t:'Array: delete an item',c:`age ← 18, 21, 16, 55, 80
+size ← 5
+pos ← 2
+// Move the later items one place to the left
+for i from pos to size - 1
+    age[i] ← age[i + 1]
+size ← size - 1
+for i from 1 to size
+    Output age[i]
+`}
+];
+EXAMPLES.push(
+ {t:'Nested loops: multiplication table',c:`for i from 1 to 3
+    for j from 1 to 3
+        Output i, "x", j, "=", i * j
+`},
+ {t:'Exam style: trace this loop',c:`x ← 1
+y ← 10
+while (y > x)
+    x ← x + 2
+    y ← y - 1
+Output x, y
+`}
+);
+const PYEXAMPLES=[
+ {t:'Assignment: swap two values',c:`# Assignment uses =
+a = 5
+b = 8
+temp = a
+a = b
+b = temp
+print("A =", a)
+print("B =", b)
+`},
+ {t:'Input and if … else',c:`mark = int(input("Mark: "))
+if mark >= 50:
+    print("Pass")
+else:
+    print("Fail")
+`,i:['65']},
+ {t:'if … elif … else (grades)',c:`mark = int(input("Mark: "))
+if mark >= 80:
+    print("Grade A")
+elif mark >= 60:
+    print("Grade B")
+elif mark >= 50:
+    print("Grade C")
+else:
+    print("Fail")
+`,i:['72']},
+ {t:'for loop: sum 1 to 10',c:`total = 0
+for i in range(1, 11):
+    total = total + i
+    print(i, total)
+print("Sum =", total)
+`},
+ {t:'for loop: count down',c:`for i in range(10, 0, -1):
+    print(i)
+print("Go!")
+`},
+ {t:'while loop: multiples of 17',c:`num = 17
+while num < 100:
+    print(num)
+    num = num + 17
+`},
+ {t:'Repeat until (while True + break)',c:`secret = 7
+while True:
+    guess = int(input("Guess: "))
+    if guess < secret:
+        print("Too small")
+    elif guess > secret:
+        print("Too big")
+    else:
+        break
+print("Bingo!")
+`,i:['3','9','7']},
+ {t:'List: load and print',c:`# List positions start at 0
+num = [0] * 5
+for k in range(5):
+    num[k] = (k + 1) * 10
+for k in range(5):
+    print(num[k])
+`},
+ {t:'List: largest and smallest',c:`AR = [20, 5, 3, 10, 15]
+largest = AR[0]
+smallest = AR[0]
+for i in range(1, 5):
+    if AR[i] > largest:
+        largest = AR[i]
+    if AR[i] < smallest:
+        smallest = AR[i]
+print("Largest:", largest)
+print("Smallest:", smallest)
+`},
+ {t:'List: delete an item',c:`age = [18, 21, 16, 55, 80]
+size = 5
+pos = 1
+# Move the later items one place to the left
+for i in range(pos, size - 1):
+    age[i] = age[i + 1]
+size = size - 1
+for i in range(size):
+    print(age[i])
+`},
+ {t:'Function with return',c:`def area(w, h):
+    result = w * h
+    return result
+
+a = area(3, 4)
+print("Area:", a)
+b = area(a, 2)
+print("Area:", b)
+`},
+ {t:'Recursion: factorial',c:`def fact(n):
+    if n <= 1:
+        return 1
+    return n * fact(n - 1)
+
+print(fact(4))
+`},
+ {t:'Strings: count vowels',c:`word = "education"
+count = 0
+for ch in word:
+    if ch in "aeiou":
+        count = count + 1
+print(word, "has", count, "vowels")
+`},
+ {t:'Nested loops: multiplication table',c:`for i in range(1, 4):
+    for j in range(1, 4):
+        print(i, "x", j, "=", i * j)
+`},
+ {t:'2D list: grid of numbers',c:`grid = [[1, 2, 3],
+        [4, 5, 6]]
+total = 0
+for r in range(2):
+    for c in range(3):
+        total = total + grid[r][c]
+        print(grid[r][c], end=" ")
+    print()
+grid[1][2] = 0
+print("Total:", total)
+`},
+ {t:'List: append and sum',c:`marks = []
+for i in range(3):
+    m = int(input("Mark: "))
+    marks.append(m)
+total = 0
+for m in marks:
+    total = total + m
+print("Total:", total, "Average:", total / len(marks))
+`,i:['60','75','90']}
+];
+
+/* ===== OCR clean-up and auto-fix (pure functions) ===== */
+function levD(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[];for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function stripStrings(s){return s.replace(/"[^"]*"?|'[^']*'?/g,m=>'"'+' '.repeat(Math.max(0,m.length-2))+'"')}
+function codeAndComment(s,lang){
+  const mark=lang==='py'?'#':'//';let q=null;
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(q){if(c===q)q=null;continue}
+    if(c==='"'||c==="'"){q=c;continue}
+    if(s.startsWith(mark,i))return [s.slice(0,i).replace(/\s+$/,''),' '+s.slice(i)];
+  }
+  return [s,''];
+}
+const FX_PS_LEAD=['if','else','for','while','do','repeat','until','input','output','declare'];
+const FX_PY_LEAD=['if','elif','else','for','while','def','return','break','continue','pass','print','input','global','import'];
+function guessLang(t){
+  let py=0,ps=0;
+  if(/\bdef\s+\w+\s*\(/.test(t))py+=3;if(/\bprint\s*\(/i.test(t))py+=3;if(/\belif\b/.test(t))py+=3;if(/\brange\s*\(/.test(t))py+=2;if(/\bin\s+range\b/.test(t))py+=2;
+  if(/^\s*(if|for|while|else|elif|def).*[:;]\s*$/mi.test(t))py+=2;if(/\bint\(\s*input/i.test(t))py+=2;
+  if(/[←]|<\s*[-—–]/.test(t))ps+=3;if(/^\s*(input|output)\b(?!\s*\()/mi.test(t))ps+=3;if(/\bthen\s*$/mi.test(t))ps+=3;
+  if(/\bfor\s+\w+\s+from\b/i.test(t))ps+=3;if(/^\s*(repeat|until)\b/mi.test(t))ps+=2;if(/\b(mod|div)\b/i.test(t))ps+=1;
+  return py>ps?'py':'pseudo';
+}
+/* rebuild indentation from OCR line boxes: lines=[{text,x0,h}] */
+function textFromBoxes(lines){
+  const L=lines.filter(l=>l.text&&l.text.trim());
+  if(!L.length)return '';
+  const minx=Math.min(...L.map(l=>l.x0));
+  const hs=L.map(l=>l.h).sort((a,b)=>a-b),mh=hs[hs.length>>1]||20;
+  const rel=[...new Set(L.map(l=>l.x0-minx))].sort((a,b)=>a-b);
+  const clusters=[];let start=null;
+  for(const v of rel){if(start===null||v-start>0.8*mh){clusters.push(v);start=v}}
+  const lvl=v=>{let k=0;for(let i=0;i<clusters.length;i++)if(v>=clusters[i]-0.8*mh*0.5)k=i;return k};
+  return L.map(l=>' '.repeat(4*lvl(l.x0-minx))+l.text.trim()).join('\n');
+}
+function parseCheck(code,lang){
+  try{if(lang==='py')pyParse(code);else parseProgram(code);return null}
+  catch(e){return {msg:(e.pytype?e.pytype+': ':'')+e.message,line:e.line==null?null:e.line}}
+}
+function fixCode(raw,lang){
+  const notes=[];const seenNote=new Set();
+  const note=(m)=>{if(!seenNote.has(m)){seenNote.add(m);notes.push(m)}};
+  let t=String(raw).replace(/\r/g,'').replace(/ /g,' ').replace(/\t/g,'    ');
+  if(lang==='pseudo')t=t.replace(/<\s*[-—–−]/g,'←');
+  if(/[“”„‘’‚–—−]/.test(t))note('Changed curly quotes and long dashes to plain ones.');
+  t=t.replace(/[“”„]/g,'"').replace(/[‘’‚]/g,"'").replace(/[–—−]/g,'-');
+  let lines=t.split('\n').map(l=>l.replace(/\s+$/,''));
+  const junk=/^[\s|_.~`'",;:\-]+$/;
+  const before=lines.length;
+  lines=lines.filter(l=>l===''||!junk.test(l));
+  if(lines.length<before)note('Removed stray marks that are not code.');
+  while(lines.length&&!lines[0].trim())lines.shift();
+  while(lines.length&&!lines[lines.length-1].trim())lines.pop();
+  /* line numbers copied from a gutter */
+  const nb=lines.filter(l=>l.trim());
+  const numRe=/^\s*(\d{1,3})\s*[.):|]?\s+(?=\S)/;
+  const withNum=nb.filter(l=>numRe.test(l));
+  if(nb.length>=2&&withNum.length>=Math.max(2,Math.ceil(nb.length*0.7))){
+    let inc=0,prev=0;for(const l of withNum){const n=+l.match(numRe)[1];if(n>prev)inc++;prev=n}
+    if(inc>=withNum.length*0.7){lines=lines.map(l=>l.replace(/^\s*\d{1,3}[.):|]?/,''));note('Removed the line numbers.')}
+  }
+  /* indentation: group widths into levels */
+  const widths=[...new Set(lines.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length))].sort((a,b)=>a-b);
+  const rankOf=new Map();let cs=null,k=-1;
+  for(const w of widths){if(cs===null||w-cs>1){k++;cs=w}rankOf.set(w,k)}
+  let lv=lines.map(l=>{if(!l.trim())return -1;const w=l.match(/^ */)[0].length;return rankOf.get(w)});
+  const base=Math.min(...lv.filter(x=>x>=0));
+  lv=lv.map(x=>x<0?x:x-base);
+  let body=lines.map(l=>l.trim());
+  /* line-by-line repairs */
+  const fixLine=(s,i)=>{
+    if(!s)return s;
+    const orig=s;
+    let [code,com]=codeAndComment(s,lang);
+    /* digits that look like letters */
+    code=code.replace(/(^|[^"'\w])(\d+)[Oo](?![\w"'])/g,'$1$20').replace(/(^|[^"'\w])[Oo](\d+)(?![\w"'])/g,'$10$2');
+    if(lang==='pseudo'){
+      code=code.replace(/:=/g,'←').replace(/\s*←\s*/g,' ← ');
+      code=code.replace(/^\s*elseif\b/i,'else if').replace(/^\s*elif\b/i,'else if');
+      let m=code.match(/^([A-Za-z0-9_|]+)(.*)$/);
+      const hasArrow=code.includes('←');
+      if(m&&!hasArrow){
+        let w=m[1],lw=w.toLowerCase(),fixed=null;
+        if(!FX_PS_LEAD.includes(lw)){
+          if(/^(lf|1f|if)$/i.test(w))fixed='if';
+          else if(w.length>=3){
+            const w2=lw.replace(/0/g,'o').replace(/[1|]/g,'l');
+            let best=null,bd=9;
+            for(const c of FX_PS_LEAD){const d=Math.min(levD(lw,c),levD(w2,c));if(d<bd){bd=d;best=c}}
+            if(bd<=1&&!/^(\s*)[=\[]/.test(m[2]))fixed=best;
+          }
+        }
+        if(fixed){const cap=fixed.charAt(0).toUpperCase()+fixed.slice(1);const shown=(fixed==='input'||fixed==='output')?cap:fixed;note('"'+w+'" is "'+shown+'".');code=shown+m[2]}
+      }
+      const lead=(code.match(/^\s*([A-Za-z]+)/)||[,''])[1].toLowerCase();
+      const rest=code.replace(/^\s*[A-Za-z]+(\s+[A-Za-z]+)?/,'');
+      if(lead==='for'){
+        const tk=code.trim().split(/\s+/);
+        if(tk.length>=6){
+          if(tk[2]!=='from'&&levD(tk[2].toLowerCase(),'from')<=1){tk[2]='from';note('Fixed "from" in the for line.')}
+          const t4=tk[4].toLowerCase();
+          if(t4!=='to'&&t4!=='down'&&levD(t4,'to')<=1&&t4.length===2){tk[4]='to';note('Fixed "to" in the for line.')}
+          else if(t4!=='down'&&t4!=='to'&&levD(t4,'down')<=1){tk[4]='down';note('Fixed "down" in the for line.')}
+          if(tk[4]==='down'&&tk[5]&&tk[5].toLowerCase()!=='to'&&levD(tk[5].toLowerCase(),'to')<=1)tk[5]='to';
+          code=tk.join(' ');
+        }
+      }
+      if(['if','while','until'].includes(lead)||/^\s*else\s+if\b/i.test(code)){
+        code=code.replace(/==/g,'=');
+      }
+      if(!['if','else','while','until','for','repeat','do','input','output','declare'].includes(lead)&&!code.includes('←')){
+        const am=code.match(/^(\s*[A-Za-z_]\w*(?:\s*\[[^\]]*\])?)\s*=(?![=<>])\s*(.+)$/);
+        if(am){code=am[1]+' ← '+am[2];note('Used the arrow ← for assignment.')}
+      }
+    }else{
+      if(/^\s*(else\s+if|elseif)\b/i.test(code))note('In Python it is "elif", not "else if".');code=code.replace(/^\s*else\s+if\b/i,'elif').replace(/^\s*elseif\b/i,'elif');
+      const lm=code.match(/^(\s*)([A-Za-z]+)(.*)$/);
+      if(lm){
+        const lw=lm[2].toLowerCase();
+        if(FX_PY_LEAD.includes(lw)&&lm[2]!==lw){note('"'+lm[2]+'" must be lower case: "'+lw+'".');code=lm[1]+lw+lm[3]}
+        else if(!FX_PY_LEAD.includes(lw)&&/^\s*\(|^\s*$/.test(lm[3].slice(0,1)||' ')===false){}
+      }
+      code=code.replace(/\bPrint\s*\(/g,'print(').replace(/\bInput\s*\(/g,'input(');
+    }
+    /* balance quotes and brackets */
+    const hdrEnd=lang==='py'?/\s*[:;.,]*\s*$/:/\s*(then)?\s*[:;.,]*\s*$/i;
+    let tail='';
+    const tm=code.match(lang==='py'?/(\s*[:;.,]+)\s*$/:/(\s+then|\s*[:;.,]+)\s*$/i);
+    let main=code;
+    const isHdr=lang==='py'?/^\s*(if|elif|else|for|while|def)\b/.test(code):/^\s*(if|else\s+if)\b/i.test(code);
+    if(isHdr&&tm){main=code.slice(0,code.length-tm[0].length);tail=''}
+    const cnt=(re,s)=>(s.match(re)||[]).length;
+    const sx=stripStrings(main);
+    const dq=cnt(/"/g,main.replace(/'[^']*'/g,''));
+    if(dq%2===1){main+='"';note('Closed a quotation mark on line '+(i+1)+'.')}
+    const sx2=stripStrings(main);
+    const op=cnt(/\(/g,sx2),cl=cnt(/\)/g,sx2);
+    if(op>cl){main+=')'.repeat(op-cl);note('Added a missing ")" on line '+(i+1)+'.')}
+    const ob=cnt(/\[/g,sx2),cb=cnt(/\]/g,sx2);
+    if(ob>cb){main+=']'.repeat(ob-cb);note('Added a missing "]" on line '+(i+1)+'.')}
+    code=main;
+    if(isHdr||(lang==='py'&&/^\s*else\s*$/.test(code))){
+      if(lang==='py'){
+        const hasT=/:\s*$/.test(tm?tm[0]:'');
+        if(!tm||!hasT){note('Added ":" at the end of line '+(i+1)+'.')}
+        code=code.replace(/\s+$/,'')+':';
+        if(/^\s*(if|elif|while)\b/.test(code)){
+          const hm=code.match(/^(\s*(?:if|elif|while)\s+)(.*?)(:)$/);
+          if(hm){const f=eqFix(hm[2]);if(f!==hm[2]){note('Used == to compare on line '+(i+1)+'.');code=hm[1]+f+':'}}
+        }
+      }else{
+        if(!tm||!/then/i.test(tm[0])){note('Added "then" at the end of line '+(i+1)+'.')}
+        code=code.replace(/\s+$/,'')+' then';
+      }
+    }else if(lang==='py'&&/^\s*(if|elif|while)\b/.test(code)){}
+    return code+com;
+  };
+  function eqFix(c){
+    let out='',d=0,q=null;
+    for(let i=0;i<c.length;i++){const ch=c[i];
+      if(q){out+=ch;if(ch===q)q=null;continue}
+      if(ch==='"'||ch==="'"){q=ch;out+=ch;continue}
+      if(ch==='('||ch==='[')d++;if(ch===')'||ch===']')d--;
+      if(ch==='='&&d===0&&c[i-1]!=='='&&c[i-1]!=='!'&&c[i-1]!=='<'&&c[i-1]!=='>'&&c[i+1]!=='='){out+='==';continue}
+      out+=ch}
+    return out;
+  }
+  body=body.map(fixLine);
+  /* indentation levels with sanity rules */
+  const lead=(x)=>((x.match(/^[A-Za-z]+/)||[''])[0]).toLowerCase();
+  const levels=[],closingF=[];
+  const isOpenerLine=(x,i)=>{
+    if(!x)return false;
+    if(lang==='py')return /:\s*(#.*)?$/.test(x);
+    const ld=lead(x);
+    if(ld==='while')return !closingF[i];
+    return ['if','else','for','repeat','do'].includes(ld);
+  };
+  const flat=body.some(x=>x)&&lv.every(x=>x<=0)&&body.some(x=>x&&isOpenerLine(x,-1));
+  let flatWarn=false;
+  if(flat){
+    let depth=0,single=false;const stk=[];
+    for(let i=0;i<body.length;i++){
+      const x=body[i];if(!x){levels.push(-1);continue}
+      const ld=lead(x);let L;
+      const closer=(lang==='pseudo'&&(ld==='until'||(ld==='while'&&stk.length&&stk[stk.length-1]==='do')))||false;
+      if(closer){stk.pop();depth=Math.max(0,depth-1);single=false;L=depth;closingF[i]=true}
+      else if(lang==='py'?(ld==='elif'||ld==='else'):ld==='else'){single=false;L=depth}
+      else{L=depth+(single?1:0);single=false}
+      levels.push(L);
+      if(!closer){
+        if(lang==='pseudo'&&(ld==='do'||ld==='repeat')){stk.push(ld);depth++}
+        else if(isOpenerLine(x,i)){single=true;flatWarn=true}
+      }
+    }
+    if(flatWarn)note('The picture did not show the indentation, so I indented only one line under each if / for / while. Please check which lines belong inside each one.');
+  }else{
+    let prevIdx=-1;const doStack=[];
+    for(let i=0;i<body.length;i++){
+      const x=body[i];if(!x){levels.push(-1);continue}
+      let L=Math.max(0,lv[i]);const ld=lead(x);
+      let closing=false;
+      if(lang==='pseudo'&&ld==='while'&&doStack.length&&doStack[doStack.length-1]>=L&&prevIdx>=0)closing=true;
+      closingF[i]=closing;
+      if(prevIdx>=0){
+        const pl=levels[prevIdx],pOpen=isOpenerLine(body[prevIdx],prevIdx);
+        const cont=lang==='py'?(ld==='elif'||ld==='else'):(ld==='else'||ld==='until'||closing);
+        const maxL=pOpen?pl+1:pl;
+        if(L>maxL)L=maxL;
+        if(pOpen&&L<=pl&&!cont)L=pl+1;
+      }
+      if(closing){L=doStack.pop()}
+      else if(lang==='pseudo'&&ld==='do')doStack.push(L);
+      levels.push(L);prevIdx=i;
+    }
+  }
+  const fin=body.map((x,i)=>x?' '.repeat(4*Math.max(0,levels[i]))+x:'');
+  const origIndent=lines.map(l=>l.match(/^ */)[0].length);
+  const newIndent=fin.map(l=>l.match(/^ */)[0].length);
+  let changedIndent=false;
+  for(let i=0;i<fin.length;i++)if(lines[i]&&lines[i].trim()&&origIndent[i]!==newIndent[i]){changedIndent=true;break}
+  if(changedIndent&&!flat)note('Tidied the indentation (4 spaces per level).');
+  let code=fin.join('\n')+(fin.length?'\n':'');
+  /* try to repair a remaining syntax error */
+  let err=parseCheck(code,lang);
+  const tries=[
+    s=>s.replace(/[;.,]+\s*$/,''),
+    s=>s+')',s=>s+']',s=>s+'"',
+    s=>s.replace(/\)\s*\)\s*$/,')'),
+    s=>s.replace(/\bthen\s+then\b/i,'then'),
+    s=>s.replace(/\{/g,'(').replace(/\}/g,')')
+  ];
+  let guard=0;
+  while(err&&err.line!=null&&guard++<12){
+    const ls=code.split('\n');const li=err.line-1;if(li<0||li>=ls.length)break;
+    let ok=false;
+    for(const f of tries){
+      const cand=f(ls[li]);if(cand===ls[li])continue;
+      const c2=ls.slice();c2[li]=cand;const e2=parseCheck(c2.join('\n'),lang);
+      if(!e2||(e2.line!=null&&e2.line>err.line)){ls[li]=cand;code=ls.join('\n');err=e2;ok=true;note('Repaired a syntax problem on line '+(li+1)+'.');break}
+    }
+    if(!ok)break;
+  }
+  return {code,notes,err};
+}
+
+/* ===================== UI ===================== */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const MAXH=5000;
+/* ---------- highlighter ---------- */
+const PS_CTL=new Set(['if','then','else','for','from','to','down','step','while','do','repeat','until','declare','array']);
+const PS_IO=new Set(['input','output']);
+const PS_LOG=new Set(['and','or','not','mod','div']);
+const PS_BOOL=new Set(['true','false']);
+const PS_TOK=/(\/\/.*)|("[^"]*"?|'[^']*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|(←|<-)|(≠|≤|≥|<=|>=|<>|!=|[=<>+\-*\/&])|(\s+|.)/g;
+const PY_CTL=new Set(['if','elif','else','for','while','in','def','return','break','continue','pass','global','import','from','as','lambda']);
+const PY_LOG=new Set(['and','or','not','is']);
+const PY_BOOL=new Set(['True','False','None']);
+const PY_IO=new Set(['print','input']);
+const PY_TOK=/(#.*)|([fFrRbB]{0,2}(?:"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?))|(\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|(\/\/|\*\*|==|!=|<=|>=|[=<>+\-*\/%])|(\s+|.)/g;
+function hlPseudo(s){
+  let o='',m;PS_TOK.lastIndex=0;
+  while((m=PS_TOK.exec(s))!==null){
+    if(m[0]===''){PS_TOK.lastIndex++;continue}
+    const t=esc(m[0]);
+    if(m[1])o+='<span class="t-com">'+t+'</span>';
+    else if(m[2])o+='<span class="t-str">'+t+'</span>';
+    else if(m[3])o+='<span class="t-num">'+t+'</span>';
+    else if(m[4]){const w=m[4].toLowerCase();
+      if(PS_IO.has(w))o+='<span class="t-io">'+t+'</span>';
+      else if(PS_CTL.has(w))o+='<span class="t-ctl">'+t+'</span>';
+      else if(PS_LOG.has(w))o+='<span class="t-log">'+t+'</span>';
+      else if(PS_BOOL.has(w))o+='<span class="t-bool">'+t+'</span>';
+      else if(w==='length'&&s[PS_TOK.lastIndex]==='(')o+='<span class="t-fn">'+t+'</span>';
+      else o+=t}
+    else if(m[5])o+='<span class="t-arrow">'+t+'</span>';
+    else if(m[6])o+='<span class="t-op">'+t+'</span>';
+    else o+=t;
+  }
+  return o;
+}
+function hlPy(s){
+  let o='',m;PY_TOK.lastIndex=0;
+  while((m=PY_TOK.exec(s))!==null){
+    if(m[0]===''){PY_TOK.lastIndex++;continue}
+    const t=esc(m[0]);
+    if(m[1])o+='<span class="t-com">'+t+'</span>';
+    else if(m[2])o+='<span class="t-str">'+t+'</span>';
+    else if(m[3])o+='<span class="t-num">'+t+'</span>';
+    else if(m[4]){const w=m[4];
+      if(PY_IO.has(w))o+='<span class="t-io">'+t+'</span>';
+      else if(PY_CTL.has(w))o+='<span class="t-ctl">'+t+'</span>';
+      else if(PY_LOG.has(w))o+='<span class="t-log">'+t+'</span>';
+      else if(PY_BOOL.has(w))o+='<span class="t-bool">'+t+'</span>';
+      else if(s[PY_TOK.lastIndex]==='(')o+='<span class="t-fn">'+t+'</span>';
+      else o+=t}
+    else if(m[5])o+='<span class="t-op">'+t+'</span>';
+    else o+=t;
+  }
+  return o;
+}
+/* ---------- state ---------- */
+const store={lang:'pseudo',code:{},inputs:{},speed:'900',onlychg:false};
+try{const j=JSON.parse(localStorage.getItem('dryrun.v1')||'null');if(j&&typeof j==='object'){for(const k of ['lang','speed','onlychg'])if(k in j)store[k]=j[k];store.code=j.code||{};store.inputs=j.inputs||{}}}catch(e){}
+function save(){try{localStorage.setItem('dryrun.v1',JSON.stringify(store))}catch(e){}}
+let lang=store.lang==='py'?'py':'pseudo';
+const S={run:null,gen:null,hist:[],idx:0,queue:[],extra:[],waiting:null,capped:false,lines:[],parseErr:null,warns:[]};
+const exList=l=>l==='py'?PYEXAMPLES:EXAMPLES;
+const codeEl=$('code'),hlEl=$('hl'),gutEl=$('gut');
+function fmtErr(e){
+  if(e instanceof PyError)return {msg:e.pytype+': '+e.message,line:e.line};
+  if(e instanceof PseudoError)return {msg:e.message,line:e.line};
+  return {msg:'Internal error: '+(e&&e.message||e),line:null};
+}
+function inputValues(){const v=$('inputs').value.trim();return v?v.split(',').map(x=>x.trim()):[]}
+/* ---------- session ---------- */
+let playTimer=null;
+function stopPlay(){if(playTimer){clearTimeout(playTimer);playTimer=null}const p=$('play');if(p){p.setAttribute('aria-pressed','false');$('playlbl').textContent='Auto'}}
+function playTick(){
+  playTimer=null;
+  if(!stepForward()){stopPlay();return}
+  if(!canAdvance()&&S.idx>=S.hist.length-1){stopPlay();return}
+  playTimer=setTimeout(playTick,1000);
+}
+function togglePlay(){
+  if($('play').getAttribute('aria-pressed')==='true'){stopPlay();return}
+  if(S.idx>=S.hist.length-1&&!canAdvance())return;
+  $('play').setAttribute('aria-pressed','true');$('playlbl').textContent='Pause';
+  playTimer=setTimeout(playTick,300);
+}
+function takeSnap(){try{return S.run.snap()}catch(e){return []}}
+function mkVals(snap){
+  const o={};
+  snap.forEach((fr,i)=>{for(const v of fr.vars){const k=(i===0?'':((fr.fname||fr.label)+'.'))+v.n;o[k]=v.v.txt}});
+  return o;
+}
+function restart(){
+  stopPlay();
+  S.run=null;S.gen=null;S.hist=[];S.idx=0;S.waiting=null;S.capped=false;S.parseErr=null;S.warns=[];
+  const code=codeEl.value;S.lines=code.split('\n');
+  S.queue=inputValues().concat(S.extra);
+  const e0={line:null,pend:null,snap:[],vals:{},note:'',segN:0,out:'',err:null,done:false};
+  S.hist=[e0];
+  if(!code.trim()){e0.done=true;e0.empty=true;render();return}
+  try{
+    S.run=lang==='py'?makePyRun(code):makePseudoRun(code);
+    S.gen=S.run.gen;S.warns=S.run.warns||[];
+  }catch(e){
+    const f=fmtErr(e);e0.err=f;S.parseErr=f;render();return}
+  const r=pump(undefined);
+  applyFirst(e0,r);
+  render();
+}
+function applyFirst(e0,r){
+  if(r.pend!=null)e0.pend=r.pend;
+  else if(r.done){e0.done=true;e0.empty=true}
+  else if(r.err){const f=fmtErr(r.err);e0.err=f;S.parseErr=f}
+  else if(r.wait){e0.pend=null}
+}
+/* run the generator until the next line is about to run */
+function pump(val){
+  let v=val;
+  for(;;){
+    let res;
+    try{res=S.gen.next(v)}catch(e){if(e instanceof StopSignal)return {done:true};return {err:e}}
+    v=undefined;
+    if(res.done)return {done:true};
+    const y=res.value;
+    if(y.t==='next')return {pend:y.line};
+    if(y.t==='input'){
+      if(S.queue.length){v=S.queue.shift();continue}
+      S.waiting={label:y.label};return {wait:true};
+    }
+  }
+}
+function segText(from,to){return S.run.ctx.segs.slice(from,to).filter(s=>s.k==='out').map(s=>s.t).join('')}
+function finishStep(r){
+  const prev=S.hist[S.hist.length-1];
+  if(r.wait){render();return}
+  const ctx=S.run.ctx;
+  const e={line:prev.pend,pend:null,snap:takeSnap(),note:ctx.note||'',segN:ctx.segs.length,err:null,done:false};
+  e.vals=mkVals(e.snap);
+  e.out=segText(prev.segN,e.segN);
+  if(r.pend!=null)e.pend=r.pend;
+  else if(r.done)e.done=true;
+  else if(r.err){e.err=fmtErr(r.err);if(e.err.line==null)e.err.line=prev.pend}
+  S.hist.push(e);S.idx=S.hist.length-1;
+}
+function canAdvance(){
+  const last=S.hist[S.hist.length-1];
+  return !!S.gen&&!S.parseErr&&!S.waiting&&!last.done&&!last.err&&!S.capped;
+}
+function stepForward(){
+  if(S.idx<S.hist.length-1){S.idx++;render();return true}
+  if(!canAdvance())return false;
+  if(S.hist.length-1>=MAXH){S.capped=true;stopPlay();render();return false}
+  S.run.ctx.note='';
+  finishStep(pump(undefined));
+  render();return true;
+}
+function stepBack(){stopPlay();if(S.idx>0){S.idx--;render()}}
+function runToEnd(){
+  stopPlay();
+  S.idx=S.hist.length-1;
+  while(canAdvance()){
+    if(S.hist.length-1>=MAXH){S.capped=true;break}
+    S.run.ctx.note='';
+    finishStep(pump(undefined));
+  }
+  S.idx=S.hist.length-1;
+  render();
+}
+function splitVals(raw){
+  const out=[];let cur='',q=null;
+  for(const ch of raw){
+    if(q){if(ch===q)q=null;else cur+=ch;continue}
+    if(ch==='"'||ch==="'"){q=ch;continue}
+    if(ch===','){out.push(cur.trim());cur='';continue}
+    cur+=ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+function submitInput(raw){
+  if(!S.waiting)return;
+  const vals=raw.includes(',')?splitVals(raw):[raw.replace(/^(["'])(.*)\1$/,'$2').trim()];
+  const first=vals.shift();
+  for(const v of [first].concat(vals))S.extra.push(v);
+  for(const v of vals)S.queue.push(v);
+  S.waiting=null;
+  finishStep(pump(first));
+  render();
+}
+/* ---------- render ---------- */
+function cur(){return S.hist[S.idx]}
+function lineText(n){return n!=null&&S.lines[n-1]!=null?S.lines[n-1].replace(/\s+$/,''):''}
+function renderCode(){
+  const e=cur();
+  const done=new Set();
+  for(let i=1;i<=S.idx;i++)if(S.hist[i].line!=null)done.add(S.hist[i].line);
+  const curLine=(!e.done&&!e.err)?e.pend:null;
+  const errLine=e.err?e.err.line:null;
+  const hl=lang==='py'?hlPy:hlPseudo;
+  const n=Math.max(S.lines.length,1);
+  let h='',g='';
+  for(let i=1;i<=n;i++){
+    const cls=i===errLine?'err':i===curLine?'cur':done.has(i)?'done':'';
+    h+='<div class="l'+(cls?' '+cls:'')+'">'+(hl(S.lines[i-1]||'')||'&#8203;')+'</div>';
+    g+='<div'+(cls==='err'||cls==='cur'?' class="'+cls+'"':'')+'>'+i+'</div>';
+  }
+  hlEl.innerHTML=h;gutEl.innerHTML=g;
+  syncScroll();
+  const focusLine=errLine||curLine;
+  if(focusLine&&document.activeElement!==codeEl){
+    const top=(focusLine-1)*22,vh=codeEl.clientHeight;
+    if(top<codeEl.scrollTop||top>codeEl.scrollTop+vh-60)codeEl.scrollTop=Math.max(0,top-vh/3);
+    syncScroll();
+  }
+}
+function syncScroll(){hlEl.scrollTop=codeEl.scrollTop;hlEl.scrollLeft=codeEl.scrollLeft;gutEl.scrollTop=codeEl.scrollTop}
+function renderExplain(){
+  const e=cur(),box=$('explain');
+  let h='';box.className='explain';
+  const nextLine=(!e.done&&!e.err&&e.pend!=null)?e.pend:null;
+  const lnBox=(n)=>'<div class="ln"><b>'+n+'</b>  '+esc(lineText(n))+'</div>';
+  if(S.parseErr){
+    box.className='explain error';
+    h='<div class="note">'+esc(S.parseErr.msg)+'</div>';
+    if(S.parseErr.line!=null)h+=lnBox(S.parseErr.line);
+    h+='<div class="hint">Fix the code in the editor. The dry run restarts when you edit.</div>';
+  }else if(e.empty){
+    h='<div class="hint">Type or load a program, then press <b>Step</b>.</div>';
+  }else if(S.idx===0){
+    h='<div class="note">Ready. Nothing has run yet.</div>';
+    if(nextLine!=null)h+='<div class="next">Press <b>Step</b> to run line <b>'+nextLine+'</b>:</div>'+lnBox(nextLine);
+    if(S.warns&&S.warns.length)h+='<div class="hint">'+S.warns.map(w=>'⚠ '+esc(w)).join('<br>')+'</div>';
+    if(S.waiting)h='<div class="note">Waiting for input.</div>';
+  }else{
+    if(e.err)box.className='explain error';
+    h+='<div class="next">Line <b>'+(e.line!=null?e.line:'?')+'</b> just ran:</div>';
+    if(e.line!=null)h+=lnBox(e.line);
+    if(e.err){
+      h+='<div class="note">'+esc(e.err.msg)+'</div>';
+      if(e.err.line!=null&&e.err.line!==e.line)h+=lnBox(e.err.line);
+      h+='<div class="hint">The program stopped here. Press Back to look at earlier steps.</div>';
+    }else{
+      if(e.note)h+='<div class="note">'+esc(e.note)+'</div>';
+      if(e.done)h+='<div class="note">The program has finished.</div>';
+      else if(nextLine!=null)h+='<div class="next">Next: line <b>'+nextLine+'</b></div>';
+    }
+  }
+  if(S.waiting&&S.idx===S.hist.length-1&&!S.parseErr)h+='<div class="note">The program is waiting for you to type <b>'+esc(S.waiting.label)+'</b>.</div>';
+  if(S.capped&&S.idx===S.hist.length-1)h+='<div class="hint">Stopped after '+MAXH.toLocaleString()+' steps. This may be an infinite loop. Press Restart to try again.</div>';
+  box.innerHTML=h;
+}
+function renderBoxes(){
+  const e=cur(),prev=S.hist[S.idx-1];
+  const box=$('boxes');
+  const frames=e.snap||[];
+  const cap='<p class="cap">Each box is a place in memory. The label is the variable name. Yellow = changed in the last step.</p>';
+  if(!frames.length||frames.every(f=>!f.vars.length)){box.innerHTML=cap+'<p class="none">No variables yet. Press Step.</p>';return}
+  let h=cap;
+  frames.forEach((fr,fi)=>{
+    if(!fr.vars.length&&(fi>0||frames.length>1))return;
+    const pf=prev&&prev.snap&&prev.snap[fi]&&prev.snap[fi].label===fr.label?prev.snap[fi]:null;
+    const pm=new Map(pf?pf.vars.map(v=>[v.n,v.v]):[]);
+    h+='<div class="bframe">'+(frames.length>1?'<h3>'+esc(fr.label)+'</h3>':'')+'<div class="bgrid">';
+    for(const v of fr.vars){
+      const old=pm.get(v.n),d=v.v;
+      h+='<div class="vb"><span class="tag">'+esc(v.n)+'</span>';
+      if(d.rows){
+        const orow=old&&old.rows;
+        const nc=Math.max(...d.rows.map(r=>r.length));
+        h+='<div class="gwrap"><table class="g"><thead><tr><th></th>';
+        for(let c=0;c<nc;c++)h+='<th>'+c+'</th>';
+        h+='</tr></thead><tbody>';
+        d.rows.forEach((r,ri)=>{h+='<tr><th>'+ri+'</th>';r.forEach((x,ci)=>{const ch=!orow||!orow[ri]||orow[ri][ci]!==x;h+='<td'+(ch&&(!old||old.txt!==d.txt)?' class="chg"':'')+'>'+esc(x)+'</td>'});h+='</tr>'});
+        h+='</tbody></table></div><span class="ty">list of lists: use name[row][column]</span>';
+      }else if(d.items){
+        const oi=old&&old.items;
+        h+='<div class="cells">';
+        if(!d.items.length)h+='<span class="ty">(empty list)</span>';
+        d.items.forEach((it,j)=>{
+          const ch=!oi||oi[j]!==it;
+          h+='<div class="c'+(ch&&(!old||old.txt!==d.txt)?' chg':'')+(it===''?' empty':'')+'"><i>'+(j+(d.base||0))+'</i><b>'+(it===''?'·':esc(it))+'</b></div>';
+        });
+        h+='</div><span class="ty">'+esc(d.tp==='list'&&lang!=='py'?'array: positions start at 1':d.tp)+'</span>';
+      }else{
+        const ch=!old||old.txt!==d.txt;
+        h+='<div class="bx'+(ch?' chg':'')+'">'+esc(d.txt)+'</div><span class="ty">'+esc(d.tp)+'</span>';
+      }
+      h+='</div>';
+    }
+    h+='</div></div>';
+  });
+  box.innerHTML=h;
+}
+function renderOut(){
+  const e=cur();
+  const box=$('out');
+  let n=e.segN;
+  if(S.waiting&&S.idx===S.hist.length-1)n=S.run.ctx.segs.length;
+  let h='';
+  if(S.run)for(const s of S.run.ctx.segs.slice(0,n))h+=s.k==='in'?'<span class="in">'+esc(s.t)+'</span>':esc(s.t);
+  if(!h)h='<span class="empty">What the program prints appears here.</span>';
+  box.innerHTML=h;box.scrollTop=box.scrollHeight;
+  const f=$('inform');
+  const show=!!S.waiting&&S.idx===S.hist.length-1&&!S.parseErr;
+  if(show&&f.hidden){f.hidden=false;$('inval').value='';setTimeout(()=>{try{$('inval').focus({preventScroll:true})}catch(_){}},0)}
+  if(!show)f.hidden=true;
+  if(show)$('inlab').textContent='The program is waiting for you to type a value for  '+S.waiting.label;
+}
+function traceModel(){
+  const keys=[];const seen=new Set();
+  for(let i=1;i<=S.idx;i++)for(const k in S.hist[i].vals)if(!seen.has(k)){seen.add(k);keys.push(k)}
+  return keys;
+}
+function renderTrace(){
+  const w=$('twrap');
+  if(S.idx<1){w.innerHTML='<div class="emptytrace">The trace table is empty. Press <b>Step</b> and a new row is added for every line that runs.</div>';return}
+  const keys=traceModel(),only=$('onlychg').checked,notes=false;
+  let h='<table class="trace"><thead><tr><th>Step</th><th>Line</th>';
+  for(const k of keys)h+='<th>'+esc(k)+'</th>';
+  h+='<th>Output</th>'+(notes?'<th>What happened</th>':'')+'</tr></thead><tbody>';
+  for(let i=1;i<=S.idx;i++){
+    const e=S.hist[i],p=S.hist[i-1].vals||{};
+    h+='<tr data-i="'+i+'"'+(i===S.idx?' class="cur"':'')+'><td class="n">'+i+'</td><td class="l">'+(e.line!=null?e.line:'')+'</td>';
+    for(const k of keys){
+      const v=e.vals[k],chg=v!==undefined&&v!==p[k];
+      if(v===undefined)h+='<td></td>';
+      else if(only)h+=chg?'<td class="chg">'+esc(v)+'</td>':'<td></td>';
+      else h+='<td class="'+(chg?'chg':'same')+'">'+esc(v)+'</td>';
+    }
+    h+='<td class="o">'+esc(e.out.replace(/\n+$/,''))+'</td>';
+    if(notes)h+='<td class="note">'+(e.err?'<b>'+esc(e.err.msg)+'</b>':esc(e.note||''))+'</td>';
+    h+='</tr>';
+  }
+  h+='</tbody></table>';
+  w.innerHTML=h;
+  const row=w.querySelector('tr.cur');
+  if(row){const t=row.offsetTop,vh=w.clientHeight;if(t<w.scrollTop+40||t+row.offsetHeight>w.scrollTop+vh)w.scrollTop=Math.max(0,t-vh+row.offsetHeight+40)}
+}
+function renderControls(){
+  const last=S.idx===S.hist.length-1,e=cur();
+  const adv=!last||canAdvance();
+  $('back').disabled=S.idx===0;
+  $('step').disabled=!adv;
+  $('end').disabled=!adv;
+  $('reset').disabled=S.idx===0&&!S.waiting&&!S.parseErr&&!S.extra.length;
+  const st=$('stat');let txt='Ready',cl='stat';
+  if(S.parseErr||(e.err)){txt='Error';cl+=' err'}
+  else if(S.waiting&&last){txt='Waiting for input';cl+=' wait'}
+  else if(S.capped&&last){txt='Stopped';cl+=' err'}
+  else if(e.done&&!e.empty){txt='Finished';cl+=' done'}
+  else if(S.idx>0){txt='Step '+S.idx;cl+=' run'}
+  st.textContent=txt;st.className=cl;
+  
+}
+function render(){renderCode();renderExplain();renderBoxes();renderOut();renderTrace();renderControls()}
+/* ---------- editor ---------- */
+let editTimer=null;
+function onEdit(){
+  stopPlay();
+  store.code[lang]=codeEl.value;save();
+  $('ex').value='';
+  S.lines=codeEl.value.split('\n');
+  hlEl.innerHTML=S.lines.map(l=>'<div class="l">'+(( lang==='py'?hlPy:hlPseudo)(l)||'&#8203;')+'</div>').join('');
+  gutEl.innerHTML=S.lines.map((l,i)=>'<div>'+(i+1)+'</div>').join('');
+  syncScroll();
+  clearTimeout(editTimer);editTimer=setTimeout(()=>{S.extra=[];restart()},220);
+}
+codeEl.addEventListener('input',onEdit);
+codeEl.addEventListener('scroll',syncScroll);
+let tabFree=false;
+codeEl.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'){tabFree=true;return}
+  if(ev.key==='Tab'&&!ev.shiftKey&&!tabFree&&!ev.ctrlKey&&!ev.metaKey){
+    ev.preventDefault();ins('    ');return}
+  if(ev.key!=='Tab')tabFree=false;
+  const a=codeEl.selectionStart,b=codeEl.selectionEnd,v=codeEl.value;
+  if(ev.key==='Enter'&&!ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey){
+    const ls=v.lastIndexOf('\n',a-1)+1,line=v.slice(ls,a);
+    const ind=line.match(/^[ \t]*/)[0];
+    const body=line.replace(/\s*(\/\/|#).*$/,'').trim();
+    let extra='';
+    if(lang==='py'){if(/:$/.test(body))extra='    '}
+    else if(/^(if|else\s*if)\b.*\bthen$/i.test(body)||/^(else|do|repeat)$/i.test(body)||/^(for|while)\b/i.test(body))extra='    ';
+    ev.preventDefault();ins('\n'+ind+extra);return}
+  if(ev.key==='Backspace'&&a===b&&a>0){
+    const ls=v.lastIndexOf('\n',a-1)+1,before=v.slice(ls,a);
+    if(before.length>0&&/^ +$/.test(before)){
+      const cut=before.length%4||4;
+      ev.preventDefault();codeEl.setRangeText('',a-cut,a,'end');onEdit();return}
+  }
+});
+function ins(t){
+  const a=codeEl.selectionStart,b=codeEl.selectionEnd;
+  codeEl.setRangeText(t,a,b,'end');onEdit();
+}
+/* ---------- wiring ---------- */
+function fillExamples(){
+  const sel=$('ex');
+  sel.innerHTML='<option value="">Choose an example…</option>'+exList(lang).map((x,i)=>'<option value="'+i+'">'+esc(x.t)+'</option>').join('');
+}
+function loadExample(i){
+  const x=exList(lang)[i];if(!x)return;
+  codeEl.value=x.c;$('inputs').value=(x.i||[]).join(', ');
+  store.code[lang]=x.c;store.inputs[lang]=$('inputs').value;save();
+  S.extra=[];S.lines=x.c.split('\n');restart();
+  codeEl.scrollTop=0;
+}
+function setLang(l,initial){
+  if(!initial){store.code[lang]=codeEl.value;store.inputs[lang]=$('inputs').value}
+  lang=l;store.lang=l;
+  $('lg-pseudo').setAttribute('aria-pressed',l==='pseudo');
+  $('lg-py').setAttribute('aria-pressed',l==='py');
+  fillExamples();
+  if(store.code[l]!=null&&store.code[l]!==''){codeEl.value=store.code[l];$('inputs').value=store.inputs[l]||'';S.extra=[];S.lines=codeEl.value.split('\n');restart()}
+  else{loadExample(l==='py'?3:3);$('ex').value='3'}
+  save();
+}
+$('lg-pseudo').onclick=()=>{if(lang!=='pseudo')setLang('pseudo')};
+$('lg-py').onclick=()=>{if(lang!=='py')setLang('py')};
+$('ex').onchange=e=>{if(e.target.value!=='')loadExample(+e.target.value)};
+let inTimer=null;
+$('inputs').addEventListener('input',()=>{store.inputs[lang]=$('inputs').value;save();clearTimeout(inTimer);inTimer=setTimeout(()=>{S.extra=[];restart()},300)});
+$('step').onclick=()=>{stopPlay();stepForward()};
+$('back').onclick=stepBack;
+$('reset').onclick=()=>{S.extra=[];restart()};
+$('end').onclick=runToEnd;
+$('play').onclick=togglePlay;
+$('onlychg').checked=!!store.onlychg;
+$('onlychg').onchange=()=>{store.onlychg=$('onlychg').checked;save();renderTrace()};
+const doEnter=()=>{const v=$('inval').value;if(v.trim()==='')return;submitInput(v)};
+$('inbtn').addEventListener('click',doEnter);
+$('inval').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.keyCode===13){ev.preventDefault();doEnter()}});
+$('twrap').addEventListener('click',ev=>{
+  const tr=ev.target.closest&&ev.target.closest('tr[data-i]');
+  if(tr){stopPlay();S.idx=+tr.dataset.i;render()}
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  const tg=ev.target&&ev.target.tagName;
+  if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+  if(ev.key==='ArrowRight'||(ev.key===' '&&tg!=='BUTTON'&&tg!=='SUMMARY')){ev.preventDefault();stopPlay();stepForward()}
+  else if(ev.key==='ArrowLeft'){ev.preventDefault();stepBack()}
+});
+
+/* ---------- tabs ---------- */
+function setTab(w){
+  const out=w==='out';
+  $('tab-out').setAttribute('aria-selected',out);$('tab-boxes').setAttribute('aria-selected',!out);
+  $('pane-out').hidden=!out;$('pane-boxes').hidden=out;
+  if(!out)renderBoxes();
+}
+$('tab-out').onclick=()=>setTab('out');
+$('tab-boxes').onclick=()=>setTab('boxes');
+/* ---------- fix + scan ---------- */
+function setCode(c){
+  codeEl.value=c;store.code[lang]=c;save();$('ex').value='';
+  S.extra=[];S.lines=c.split('\n');restart();codeEl.scrollTop=0;
+}
+function showFix(title,notes,undo,warn,extra){
+  const b=$('fixmsg');b.hidden=false;b.className='fixmsg'+(warn?' warn':'');
+  let h='<b>'+esc(title)+'</b>';
+  if(notes&&notes.length)h+='<ul>'+notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
+  if(extra)h+='<div>'+esc(extra)+'</div>';
+  h+='<div class="row">';
+  if(undo)for(const u of undo)h+='<button class="btn" type="button" data-k="'+u.k+'">'+esc(u.label)+'</button>';
+  h+='<button class="btn" type="button" data-k="close">Close</button></div>';
+  b.innerHTML=h;
+  b._undo=undo||[];
+}
+$('fixmsg').addEventListener('click',ev=>{
+  const k=ev.target&&ev.target.dataset&&ev.target.dataset.k;if(!k)return;
+  if(k==='close'){$('fixmsg').hidden=true;return}
+  const u=$('fixmsg')._undo.find(x=>x.k===k);
+  if(u){setCode(u.code);showFix(u.done,[],null,false)}
+});
+$('fixbtn').onclick=()=>{
+  const before=codeEl.value;
+  if(!before.trim()){showFix('There is no code to fix yet.',[],null,false);return}
+  const r=fixCode(before,lang);
+  if(r.code!==(before.endsWith('\n')?before:before+'\n')&&r.code!==before){setCode(r.code)}
+  const changed=r.code.trim()!==before.trim()||r.notes.length;
+  if(r.err){showFix('Fixed what I could. One problem is left:',r.notes,changed?[{k:'undo',label:'Undo my changes',code:before,done:'Changes undone.'}]:null,true,'Line '+r.err.line+': '+r.err.msg)}
+  else if(!changed)showFix('No problems found. The code is ready to run.',[],null,false);
+  else showFix('I fixed these things:',r.notes.length?r.notes:['Tidied the spacing.'],[{k:'undo',label:'Undo my changes',code:before,done:'Changes undone.'}],false);
+};
+function scanMsg(t,p){$('scanmsg').textContent=t;if(p!=null)$('scanbar').style.width=Math.round(p*100)+'%'}
+let scanCancel=null;
+function loadTess(){
+  if(window.Tesseract)return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+}
+async function prepImage(file){
+  let bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(e){bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(file)})}
+  const w=bmp.width,h=bmp.height,m=Math.max(w,h);
+  const sc=m>2400?2400/m:(m<1200?Math.min(2,1200/m):1);
+  const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,c.width,c.height);
+  const im=g.getImageData(0,0,c.width,c.height),d=im.data,hist=new Array(256).fill(0);
+  for(let i=0;i<d.length;i+=4){const y=Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);d[i]=d[i+1]=d[i+2]=y;hist[y]++}
+  const tot=c.width*c.height;let acc=0,lo=0,hi=255;
+  for(let i=0;i<256;i++){acc+=hist[i];if(acc>=tot*0.02){lo=i;break}}
+  acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>=tot*0.02){hi=i;break}}
+  const span=Math.max(40,hi-lo);
+  for(let i=0;i<d.length;i+=4){const v=Math.max(0,Math.min(255,Math.round((d[i]-lo)*255/span)));d[i]=d[i+1]=d[i+2]=v}
+  g.putImageData(im,0,0);
+  return c;
+}
+function ocrLines(data){
+  let ls=data.lines;
+  if(!ls||!ls.length){ls=[];for(const b of data.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[])ls.push(l)}
+  return ls.filter(l=>l.bbox).map(l=>({text:l.text,x0:l.bbox.x0,h:l.bbox.y1-l.bbox.y0}));
+}
+async function scanFile(file){
+  const ov=$('scan');let url=null,worker=null,cancelled=false;
+  try{url=URL.createObjectURL(file);$('scanimg').src=url}catch(e){}
+  ov.hidden=false;scanMsg('Preparing the picture…',0.02);
+  scanCancel=()=>{cancelled=true;try{worker&&worker.terminate()}catch(e){}ov.hidden=true};
+  try{
+    const canvas=await prepImage(file);if(cancelled)return;
+    scanMsg('Loading the text reader. The first time can take a few seconds…',0.05);
+    await loadTess();if(cancelled)return;
+    worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(cancelled)return;if(m.status==='recognizing text')scanMsg('Reading the code…',0.2+0.78*m.progress);else if(m.progress!=null)scanMsg('Loading the text reader…',0.05+0.15*m.progress)}});
+    await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+    const res=await worker.recognize(canvas);if(cancelled)return;
+    const data=res.data;
+    try{await worker.terminate()}catch(e){}
+    const lines=ocrLines(data);
+    const raw=lines.length?textFromBoxes(lines):(data.text||'');
+    ov.hidden=true;
+    if(!raw.trim()){showFix('I could not find any text in that photo.',[],null,true,'Try again with better light, the code filling the picture, and the camera held straight over the page.');return}
+    const g=guessLang(raw);
+    if(g!==lang)setLang(g);
+    const before=codeEl.value;
+    const r=fixCode(raw,lang);
+    setCode(r.code);
+    const undo=[{k:'raw',label:'Show the raw scan instead',code:raw,done:'Showing exactly what the camera read.'}];
+    if(before.trim())undo.push({k:'prev',label:'Put my old code back',code:before,done:'Old code restored.'});
+    const lang_name=lang==='py'?'Python':'pseudocode';
+    if(r.err)showFix('Scanned as '+lang_name+'. One problem is left, please check line '+r.err.line+':',r.notes,undo,true,r.err.msg);
+    else showFix('Scanned as '+lang_name+'. Please compare it with your photo.',r.notes.length?r.notes:['Nothing needed fixing.'],undo,false);
+  }catch(e){
+    if(cancelled)return;
+    ov.hidden=true;
+    showFix('Sorry, I could not read the photo.',[],null,true,'Check the internet connection (the text reader is downloaded the first time) and try again. You can also type the code.');
+  }finally{
+    if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);
+    scanCancel=null;
+  }
+}
+$('scanbtn').onclick=()=>$('photo').click();
+$('photo').onchange=ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(f)scanFile(f)};
+$('scancancel').onclick=()=>{if(scanCancel)scanCancel();else $('scan').hidden=true};
+window.__dryrun={S,restart,stepForward,stepBack,runToEnd,setLang,loadExample,get lang(){return lang}};
+setLang(lang,true);
+})();
+
+</script>
+</body>
+</html>
