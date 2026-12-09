@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mr. Lam's STCC Webpage — HTML &amp; CSS Study Guide</title>
+  <style>
+    /* ==================== DESIGN TOKENS & RESET ==================== */
+    :root {
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --editor-bg: #0f172a;
+      --editor-gutter: #1e293b;
+      --editor-text: #e2e8f0;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.14);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'Fira Code', 'Cascadia Code', Consolas, 'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 1024px) {
+      body { height: 100vh; overflow: hidden; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* ==================== SLIM TOP HEADER (~52px) ==================== */
+    .topbar {
+      height: 54px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mr-lam-mini {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      border: 2px solid #c7d2fe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .mr-lam-mini.mood-error { border-color: #fda4af; background: var(--rose-soft); }
+    .mr-lam-mini.mood-passed { border-color: #6ee7b7; background: var(--emerald-soft); transform: scale(1.05); }
+    .mr-lam-mini.mood-victory { border-color: #fcd34d; background: var(--amber-soft); transform: scale(1.06); }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 130px;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5, #10b981);
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.22);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #fff;
+    }
+    .btn-emerald:hover:not(:disabled) { background: #047857; }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text-muted);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text-main); }
+
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
+
+    /* ==================== AIRY 2-COLUMN WORKSPACE ==================== */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace {
+        grid-template-columns: minmax(0, 45%) minmax(0, 55%);
+        overflow: hidden;
+      }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ==================== LEFT COLUMN: MISSION CARD + CODE EDITOR ==================== */
+    .mission-card {
+      padding: 14px 16px;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+
+    .mission-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mission-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pill-slate { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border); }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid #a7f3d0; }
+    .pill-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid #fecdd3; }
+
+    .mrlam-quote {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border-left: 3px solid var(--primary);
+      padding: 7px 10px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .specs-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .spec-chip {
+      font-size: 11.5px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .spec-chip strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .feedback-strip {
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .feedback-strip.state-error {
+      background: var(--rose-soft);
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
+    .feedback-strip.state-mismatch {
+      background: var(--amber-soft);
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .feedback-strip.state-passed {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+      align-items: center;
+    }
+
+    .feedback-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+
+    /* Code Editor */
+    .editor-card {
+      flex: 1;
+      min-height: 280px;
+      background: var(--editor-bg);
+      border-color: #334155;
+    }
+
+    .editor-bar {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .editor-filename {
+      font-family: var(--font-mono);
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .editor-body {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      background: var(--editor-bg);
+    }
+
+    .gutter {
+      width: 44px;
+      background: var(--editor-gutter);
+      color: #64748b;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 22px;
+      padding: 12px 0;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      border-right: 1px solid #334155;
+      flex-shrink: 0;
+    }
+
+    .gutter-line {
+      padding: 0 10px 0 4px;
+      height: 22px;
+    }
+    .gutter-line.err-line {
+      background: rgba(244, 63, 94, 0.28);
+      color: #fda4af;
+      font-weight: 800;
+    }
+    .gutter-line.cur-line {
+      color: #e2e8f0;
+      background: rgba(99, 102, 241, 0.18);
+    }
+
+    .code-area {
+      flex: 1;
+      background: transparent;
+      color: var(--editor-text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 22px;
+      padding: 12px;
+      border: none;
+      outline: none;
+      resize: none;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 2;
+      caret-color: #38bdf8;
+    }
+
+    /* ==================== RIGHT COLUMN: VIEW MODES + TARGET PICTURE + LIVE RESULT ==================== */
+    .view-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--text-main);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .right-panels {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .panel-header {
+      padding: 7px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .target-panel {
+      flex: 1;
+      min-height: 200px;
+    }
+
+    .target-img-wrap {
+      flex: 1;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: auto;
+    }
+
+    .target-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+      cursor: zoom-in;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .live-panel {
+      flex: 1;
+      min-height: 200px;
+    }
+
+    .browser-tab-strip {
+      background: #e2e8f0;
+      border-bottom: 1px solid var(--border-strong);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tab-pill {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .iframe-wrap {
+      flex: 1;
+      position: relative;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .preview-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+      display: block;
+    }
+
+    .link-toast {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .link-toast.show { display: flex; }
+
+    .hidden-panel { display: none !important; }
+
+    /* ==================== MODALS (ZOOM, RESET, VICTORY) ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: var(--shadow-md);
+      animation: popIn 0.18s ease;
+    }
+
+    .modal-zoom {
+      max-width: 920px;
+      padding: 14px;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .zoom-img {
+      width: 100%;
+      height: auto;
+      max-height: 78vh;
+      object-fit: contain;
+      border-radius: 10px;
+      display: block;
+      margin-top: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SLIM TOP HEADER ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div id="mrLamMini" class="mr-lam-mini" aria-label="Mr. Lam Avatar"></div>
+      <div class="brand-title">Mr. Lam's STCC Webpage Quiz</div>
+    </div>
+
+    <div class="progress-center">
+      <button id="prevBtn" type="button" class="btn btn-outline btn-sm" disabled>← Previous</button>
+      <span id="progressText" class="progress-text">Task 1 / 14</span>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="runBtn" type="button" class="btn btn-primary" title="Shortcut: Ctrl+Enter">▶ Run &amp; Check</button>
+      <button id="openResetBtn" type="button" class="btn btn-outline">Reset</button>
+    </div>
+  </header>
+
+  <!-- ==================== CLEAN 2-COLUMN WORKSPACE ==================== -->
+  <main class="workspace">
+
+    <!-- LEFT COLUMN: MISSION CARD + CODE EDITOR -->
+    <section class="col">
+      <div class="card mission-card">
+        <div class="mission-top">
+          <h1 id="missionTitle" class="mission-title">Task 1: Title &amp; Paragraph</h1>
+          <span id="missionStatus" class="pill pill-slate">In Progress</span>
+        </div>
+
+        <div id="mrLamQuote" class="mrlam-quote"></div>
+
+        <div id="specsWrap" class="specs-wrap"></div>
+
+        <div id="feedbackStrip" class="feedback-strip">
+          <ul id="feedbackList" class="feedback-list">
+            <li>Match the Target Template picture on the right, then click <strong>Run &amp; Check</strong>.</li>
+          </ul>
+          <button id="nextBtn" type="button" class="btn btn-emerald btn-sm" style="display:none;">Next Task →</button>
+        </div>
+      </div>
+
+      <div class="card editor-card">
+        <div class="editor-bar">
+          <span class="editor-filename">mr_lam_stcc_page.html</span>
+          <span>Tab = 2 spaces • Ctrl+Enter = Run &amp; Check</span>
+        </div>
+        <div class="editor-body">
+          <div id="gutter" class="gutter" aria-hidden="true"></div>
+          <textarea
+            id="codeEditor"
+            class="code-area"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            aria-label="HTML and CSS Code Editor"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: VIEW CONTROLS + TARGET PICTURE + LIVE RESULT -->
+    <section class="col">
+      <div class="view-bar">
+        <div class="segmented" role="tablist" aria-label="Preview Layout Mode">
+          <button type="button" class="seg-btn active" data-view="split">Split View</button>
+          <button type="button" class="seg-btn" data-view="target">Target Picture Only</button>
+          <button type="button" class="seg-btn" data-view="live">Your Result Only</button>
+        </div>
+        <button id="zoomBtn" type="button" class="btn btn-outline btn-sm">🔍 Zoom Target</button>
+      </div>
+
+      <div class="right-panels">
+        <!-- TOP HALF: TARGET TEMPLATE PICTURE (CANVAS -> IMG) -->
+        <div id="targetPanel" class="card target-panel">
+          <div class="panel-header">
+            <span class="panel-label">🖼️ Target Template (Match This Picture Exactly)</span>
+            <span style="font-size:11px; color:var(--text-soft);">Click picture to zoom</span>
+          </div>
+          <div class="target-img-wrap">
+            <img id="targetImg" class="target-img" alt="Target Webpage Template Picture" />
+          </div>
+        </div>
+
+        <!-- BOTTOM HALF: YOUR LIVE RESULT -->
+        <div id="livePanel" class="card live-panel">
+          <div class="browser-tab-strip">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <span class="panel-label" style="font-size:11px;">🌐 Your Live Result</span>
+              <span id="liveTabTitle" class="tab-pill">Untitled</span>
+            </div>
+            <span id="liveStatusPill" class="pill pill-emerald">Live</span>
+          </div>
+          <div class="iframe-wrap">
+            <iframe
+              id="previewFrame"
+              class="preview-iframe"
+              title="Your Live Webpage Result"
+              sandbox="allow-scripts allow-same-origin"
+            ></iframe>
+            <div id="linkToast" class="link-toast" role="status">
+              <span id="linkToastMsg"></span>
+              <button id="closeToastBtn" type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;">OK</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== ZOOM TARGET LIGHTBOX MODAL ==================== -->
+  <div id="zoomModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Zoomed Target Template">
+    <div class="modal modal-zoom">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <strong style="font-size:14px;">🖼️ Target Template — Full Size</strong>
+        <button id="closeZoomBtn" type="button" class="btn btn-outline btn-sm">Close</button>
+      </div>
+      <img id="zoomImg" class="zoom-img" alt="Zoomed Target Template Picture" />
+    </div>
+  </div>
+
+  <!-- ==================== RESET CONFIRM MODAL ==================== -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal">
+      <h3 id="resetTitle" style="font-size:16px; font-weight:800; color:var(--rose);">Reset All Progress?</h3>
+      <p style="font-size:12.5px; color:var(--text-muted); margin-top:6px; line-height:1.5;">
+        This will clear your webpage back to the empty HTML skeleton and restart at Task 1.
+      </p>
+      <div class="modal-actions">
+        <button id="cancelResetBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="confirmResetBtn" type="button" class="btn" style="background:var(--rose); color:#fff;">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GRAND VICTORY MODAL ==================== -->
+  <div id="victoryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal" style="text-align:center;">
+      <div id="victoryAvatar" style="width:92px; height:92px; margin:0 auto 10px; border-radius:22px; background:var(--amber-soft); border:3px solid #fcd34d; display:flex; align-items:center; justify-content:center;"></div>
+      <span class="pill" style="background:var(--amber-soft); color:#b45309; border:1px solid #fde68a; margin-bottom:8px;">🏆 14 / 14 Tasks Completed</span>
+      <h3 id="victoryTitle" style="font-size:19px; font-weight:800;">STCC Study Guide Mastered!</h3>
+      <p style="font-size:12.5px; color:var(--text-muted); margin-top:8px; line-height:1.5;">
+        Mr. Lam puts on his sunglasses! You matched every single HTML &amp; CSS template across all 14 tasks with zero syntax errors.
+      </p>
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:16px;">
+        <button id="downloadHtmlBtn" type="button" class="btn btn-primary">⬇ Download HTML</button>
+        <button id="closeVictoryBtn" type="button" class="btn btn-outline">Keep Admiring</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------- 1. CONSTANTS & STORAGE --------------------
+      const INITIAL_SKELETON = `<html>
+<head>
+
+</head>
+<body>
+
+</body>
+</html>`;
+
+      const KEY_CODE = 'stcc_quiz_guide_code_v2';
+      const KEY_MAX_UNLOCKED = 'stcc_quiz_guide_max_v2';
+      const KEY_ACTIVE = 'stcc_quiz_guide_active_v2';
+      const KEY_PASSED = 'stcc_quiz_guide_passed_v2';
+
+      const VOID_TAGS = new Set([
+        'br', 'hr', 'img', 'source', 'input', 'meta', 'link',
+        'area', 'base', 'col', 'embed', 'param', 'track', 'wbr'
+      ]);
+
+      // -------------------- 2. MR. LAM REACTIVE SVG AVATAR --------------------
+      function getMrLamSvg(mood, size) {
+        let eyes = '';
+        let mouth = '';
+        if (mood === 'error') {
+          eyes = `<circle cx="38" cy="44" r="4.5" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+                  <circle cx="38" cy="44" r="1.8" fill="#0f172a"/>
+                  <circle cx="62" cy="44" r="4.5" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+                  <circle cx="62" cy="44" r="1.8" fill="#0f172a"/>`;
+          mouth = `<ellipse cx="50" cy="60" rx="5" ry="5.5" fill="#e11d48"/>`;
+        } else if (mood === 'passed') {
+          eyes = `<path d="M33 45 Q38 39 43 45" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M57 45 Q62 39 67 45" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>`;
+          mouth = `<path d="M40 57 Q50 67 60 57 Z" fill="#e11d48"/>`;
+        } else if (mood === 'victory') {
+          eyes = `<rect x="28" y="39" width="19" height="10" rx="2" fill="#0f172a"/>
+                  <rect x="53" y="39" width="19" height="10" rx="2" fill="#0f172a"/>
+                  <line x1="47" y1="43" x2="53" y2="43" stroke="#0f172a" stroke-width="2.5"/>
+                  <rect x="31" y="41" width="5" height="2.5" fill="#38bdf8"/>
+                  <rect x="56" y="41" width="5" height="2.5" fill="#38bdf8"/>`;
+          mouth = `<path d="M40 58 Q50 66 60 58" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>`;
+        } else {
+          eyes = `<circle cx="38" cy="44" r="2.6" fill="#0f172a"/>
+                  <circle cx="62" cy="44" r="2.6" fill="#0f172a"/>`;
+          mouth = `<path d="M41 57 Q50 63 59 57" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>`;
+        }
+
+        const glasses = mood === 'victory' ? '' : `
+          <rect x="29" y="38" width="18" height="12" rx="4" fill="rgba(255,255,255,0.22)" stroke="#1e293b" stroke-width="2"/>
+          <rect x="53" y="38" width="18" height="12" rx="4" fill="rgba(255,255,255,0.22)" stroke="#1e293b" stroke-width="2"/>
+          <line x1="47" y1="44" x2="53" y2="44" stroke="#1e293b" stroke-width="2"/>`;
+
+        return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 98 C20 79 34 73 50 73 C66 73 80 79 82 98 Z" fill="#3b82f6"/>
+          <ellipse cx="50" cy="46" rx="24" ry="25" fill="#fde68a"/>
+          <path d="M25 42 C24 22 38 15 50 15 C64 15 76 23 75 42 C70 30 62 26 50 26 C38 26 30 30 25 42 Z" fill="#1e293b"/>
+          ${eyes}${glasses}${mouth}
+        </svg>`;
+      }
+
+      // -------------------- 3. HELPERS FOR EXACT CHECKING --------------------
+      function normText(s) {
+        return String(s || '').replace(/\s+/g, ' ').trim();
+      }
+
+      function parseHeadCssRules(rawCode) {
+        const headMatch = rawCode.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+        const searchArea = headMatch ? headMatch[1] : '';
+        const styleBlocks = searchArea.match(/<style[^>]*>([\s\S]*?)<\/style>/gi);
+        if (!styleBlocks) return [];
+
+        const cssText = styleBlocks
+          .map((b) => b.replace(/<style[^>]*>/i, '').replace(/<\/style>/i, ''))
+          .join('\n')
+          .replace(/\/\*[\s\S]*?\*\//g, '');
+
+        const rules = [];
+        const ruleRegex = /([^{}]+)\{([^{}]*)\}/g;
+        let m;
+        while ((m = ruleRegex.exec(cssText)) !== null) {
+          const selectors = m[1].split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+          const declarations = [];
+          m[2].split(';').forEach((part) => {
+            const t = part.trim();
+            if (!t || !t.includes(':')) return;
+            const idx = t.indexOf(':');
+            declarations.push({
+              prop: t.slice(0, idx).trim().toLowerCase(),
+              value: t.slice(idx + 1).trim().toLowerCase(),
+            });
+          });
+          if (selectors.length) rules.push({ selectors, declarations });
+        }
+        return rules;
+      }
+
+      function getOrigSrc(el) {
+        return (el.getAttribute('data-orig-src') || el.getAttribute('src') || '').trim().toLowerCase();
+      }
+
+      // -------------------- 4. EXACT 14 SEQUENTIAL QUIZ TASKS --------------------
+      const TASKS = [
+        {
+          id: 1,
+          title: 'Task 1: Page Title & Paragraph',
+          quote: 'Mr. Lam: "My Open Day webpage is blank! Set the page title to STCC and add a paragraph welcoming students."',
+          specs: [
+            { k: 'Page Title', v: 'STCC' },
+            { k: 'Paragraph', v: "Welcome to Mr. Lam's IT Class" },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const titleEl = doc.head ? doc.head.querySelector('title') : null;
+            if (!titleEl || normText(titleEl.textContent) !== 'STCC') {
+              errs.push('Page title must be exactly "STCC".');
+            }
+            const pEls = doc.body ? Array.from(doc.body.querySelectorAll('p')) : [];
+            if (!pEls.some((p) => normText(p.textContent) === "Welcome to Mr. Lam's IT Class")) {
+              errs.push('Add a paragraph with exact text: "Welcome to Mr. Lam\'s IT Class".');
+            }
+            return errs;
+          },
+        },
+        {
+          id: 2,
+          title: 'Task 2: Line Break & Horizontal Rule',
+          quote: 'Mr. Lam: "Add our school name, a horizontal divider line, and our S2 classes on two lines!"',
+          specs: [
+            { k: 'Line 1', v: 'Saint Too Canaan College' },
+            { k: 'Divider', v: 'Horizontal rule' },
+            { k: 'Line 2 & 3', v: 'S2 (line break) 2Lv 2Hp 2Ft 2Hn 2Pr' },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const bodyText = doc.body ? normText(doc.body.textContent) : '';
+            if (!bodyText.includes('Saint Too Canaan College')) errs.push('Missing text: "Saint Too Canaan College".');
+            if (!doc.body || !doc.body.querySelector('hr')) errs.push('Missing horizontal rule divider.');
+            if (!bodyText.includes('S2')) errs.push('Missing text: "S2".');
+            if (!doc.body || !doc.body.querySelector('br')) errs.push('Missing line break.');
+            if (!bodyText.includes('2Lv 2Hp 2Ft 2Hn 2Pr')) errs.push('Missing text: "2Lv 2Hp 2Ft 2Hn 2Pr".');
+            return errs;
+          },
+        },
+        {
+          id: 3,
+          title: 'Task 3: Bold, Italic & Underline',
+          quote: 'Mr. Lam: "Make the text stand out like Lesson 1: bold the school name, italicize S2, and underline the class list!"',
+          specs: [
+            { k: 'Bold', v: 'Saint Too Canaan College' },
+            { k: 'Italic', v: 'S2' },
+            { k: 'Underline', v: '2Lv 2Hp 2Ft 2Hn 2Pr' },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const hasB = doc.body && Array.from(doc.body.querySelectorAll('b')).some((e) => normText(e.textContent) === 'Saint Too Canaan College');
+            const hasI = doc.body && Array.from(doc.body.querySelectorAll('i')).some((e) => normText(e.textContent) === 'S2');
+            const hasU = doc.body && Array.from(doc.body.querySelectorAll('u')).some((e) => normText(e.textContent) === '2Lv 2Hp 2Ft 2Hn 2Pr');
+            if (!hasB) errs.push('Make "Saint Too Canaan College" bold.');
+            if (!hasI) errs.push('Make "S2" italic.');
+            if (!hasU) errs.push('Make "2Lv 2Hp 2Ft 2Hn 2Pr" underlined.');
+            return errs;
+          },
+        },
+        {
+          id: 4,
+          title: 'Task 4: Headings (Largest & Smallest)',
+          quote: 'Mr. Lam: "Add a largest heading at the top of the page and a smallest heading right below it!"',
+          specs: [
+            { k: 'Largest Heading', v: 'STCC' },
+            { k: 'Smallest Heading', v: "Mr. Lam's Webpage" },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const hasH1 = doc.body && Array.from(doc.body.querySelectorAll('h1')).some((e) => normText(e.textContent) === 'STCC');
+            const hasH6 = doc.body && Array.from(doc.body.querySelectorAll('h6')).some((e) => normText(e.textContent) === "Mr. Lam's Webpage");
+            if (!hasH1) errs.push('Add a largest heading with exact text "STCC".');
+            if (!hasH6) errs.push('Add a smallest heading with exact text "Mr. Lam\'s Webpage".');
+            return errs;
+          },
+        },
+        {
+          id: 5,
+          title: 'Task 5: Add STCC Badge Image',
+          quote: 'Mr. Lam: "Insert our STCC school badge image with its exact resolution from Lesson 2!"',
+          specs: [
+            { k: 'File', v: 'stcc.jpg' },
+            { k: 'Width', v: '304' },
+            { k: 'Height', v: '340' },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const imgs = doc.body ? Array.from(doc.body.querySelectorAll('img')) : [];
+            const match = imgs.find(
+              (img) =>
+                getOrigSrc(img) === 'stcc.jpg' &&
+                (img.getAttribute('width') || '').trim() === '304' &&
+                (img.getAttribute('height') || '').trim() === '340'
+            );
+            if (!match) errs.push('Add an image with file "stcc.jpg", width "304", and height "340".');
+            return errs;
+          },
+        },
+        {
+          id: 6,
+          title: 'Task 6: Add School Song Audio',
+          quote: 'Mr. Lam: "Time for music! Embed our school song audio with playback controls."',
+          specs: [
+            { k: 'File', v: 'stcc.mp3' },
+            { k: 'Player', v: 'Controls enabled' },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const audios = doc.body ? Array.from(doc.body.querySelectorAll('audio')) : [];
+            const match = audios.find((a) => {
+              if (!a.hasAttribute('controls')) return false;
+              if (getOrigSrc(a) === 'stcc.mp3') return true;
+              return Array.from(a.querySelectorAll('source')).some((s) => getOrigSrc(s) === 'stcc.mp3');
+            });
+            if (!match) errs.push('Add an audio player with controls and file "stcc.mp3".');
+            return errs;
+          },
+        },
+        {
+          id: 7,
+          title: 'Task 7: Add STCC Promo Video',
+          quote: 'Mr. Lam: "Show the STCC promo video with controls and width 340!"',
+          specs: [
+            { k: 'File', v: 'stcc.mp4' },
+            { k: 'Width', v: '340' },
+            { k: 'Player', v: 'Controls enabled' },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const videos = doc.body ? Array.from(doc.body.querySelectorAll('video')) : [];
+            const match = videos.find((v) => {
+              if (!v.hasAttribute('controls')) return false;
+              if ((v.getAttribute('width') || '').trim() !== '340') return false;
+              if (getOrigSrc(v) === 'stcc.mp4') return true;
+              return Array.from(v.querySelectorAll('source')).some((s) => getOrigSrc(s) === 'stcc.mp4');
+            });
+            if (!match) errs.push('Add a video player with controls, file "stcc.mp4", and width "340".');
+            return errs;
+          },
+        },
+        {
+          id: 8,
+          title: 'Task 8: Add STCC Hyperlink',
+          quote: 'Mr. Lam: "Add a clickable link to the official STCC website!"',
+          specs: [
+            { k: 'Link Text', v: 'Click Here' },
+            { k: 'URL', v: 'http://www.stcc.edu.hk' },
+          ],
+          check: (doc) => {
+            const errs = [];
+            const links = doc.body ? Array.from(doc.body.querySelectorAll('a')) : [];
+            const validHref = (h) => /^https?:\/\/www\.stcc\.edu\.hk\/?$/i.test((h || '').trim());
+            const match = links.find((a) => normText(a.textContent) === 'Click Here' && validHref(a.getAttribute('href')));
+            if (!match) errs.push('Add a hyperlink with text "Click Here" pointing to "http://www.stcc.edu.hk".');
+            return errs;
+          },
+        },
+        {
+          id: 9,
+          title: 'Task 9: CSS Background Color',
+          quote: 'Mr. Lam: "HTML done! Add CSS inside head to set the page background color to lightblue."',
+          specs: [
+            { k: 'Target', v: 'Page body' },
+            { k: 'Background Color', v: 'lightblue' },
+          ],
+          check: (doc, win) => {
+            const errs = [];
+            if (!doc.head || !doc.head.querySelector('style')) {
+              errs.push('Place a style section inside head.');
+              return errs;
+            }
+            const bg = win.getComputedStyle(doc.body).backgroundColor;
+            if (bg !== 'rgb(173, 216, 230)') {
+              errs.push('Set the body background color to "lightblue".');
+            }
+            return errs;
+          },
+        },
+        {
+          id: 10,
+          title: 'Task 10: CSS Text Alignment',
+          quote: 'Mr. Lam: "Center-align BOTH the h1 heading and the h6 heading using CSS!"',
+          specs: [
+            { k: 'h1 Alignment', v: 'center' },
+            { k: 'h6 Alignment', v: 'center' },
+          ],
+          check: (doc, win) => {
+            const errs = [];
+            const h1 = doc.body ? doc.body.querySelector('h1') : null;
+            const h6 = doc.body ? doc.body.querySelector('h6') : null;
+            if (!h1 || win.getComputedStyle(h1).textAlign !== 'center') errs.push('Center-align the h1 heading.');
+            if (!h6 || win.getComputedStyle(h6).textAlign !== 'center') errs.push('Center-align the h6 heading.');
+            return errs;
+          },
+        },
+        {
+          id: 11,
+          title: 'Task 11: CSS Text Color',
+          quote: 'Mr. Lam: "Change h1 text color to white, and change the hyperlink (a) text color to mediumorchid!"',
+          specs: [
+            { k: 'h1 Color', v: 'white' },
+            { k: 'Hyperlink Color', v: 'mediumorchid' },
+          ],
+          check: (doc, win) => {
+            const errs = [];
+            const h1 = doc.body ? doc.body.querySelector('h1') : null;
+            const a = doc.body ? doc.body.querySelector('a') : null;
+            if (!h1 || win.getComputedStyle(h1).color !== 'rgb(255, 255, 255)') errs.push('Set h1 text color to "white".');
+            if (!a || win.getComputedStyle(a).color !== 'rgb(186, 85, 211)') errs.push('Set hyperlink text color to "mediumorchid".');
+            return errs;
+          },
+        },
+        {
+          id: 12,
+          title: 'Task 12: CSS Font Size',
+          quote: 'Mr. Lam: "Make them bigger! Set h6 font size to 30px and the hyperlink (a) font size to 50px."',
+          specs: [
+            { k: 'h6 Font Size', v: '30px' },
+            { k: 'Hyperlink Font Size', v: '50px' },
+          ],
+          check: (doc, win) => {
+            const errs = [];
+            const h6 = doc.body ? doc.body.querySelector('h6') : null;
+            const a = doc.body ? doc.body.querySelector('a') : null;
+            if (!h6 || win.getComputedStyle(h6).fontSize !== '30px') errs.push('Set h6 font size to "30px".');
+            if (!a || win.getComputedStyle(a).fontSize !== '50px') errs.push('Set hyperlink font size to "50px".');
+            return errs;
+          },
+        },
+        {
+          id: 13,
+          title: 'Task 13: CSS Text Decoration & Hover',
+          quote: 'Mr. Lam: "Remove the underline from the hyperlink, and bring the underline back when the mouse hovers over it!"',
+          specs: [
+            { k: 'Hyperlink Normal', v: 'No underline (none)' },
+            { k: 'Hyperlink Hover', v: 'Underline on mouse hover' },
+          ],
+          check: (doc, win, rawCode) => {
+            const errs = [];
+            const a = doc.body ? doc.body.querySelector('a') : null;
+            if (!a || win.getComputedStyle(a).textDecorationLine !== 'none') {
+              errs.push('Remove the default underline from the hyperlink.');
+            }
+            const rules = parseHeadCssRules(rawCode);
+            const hasHover = rules.some(
+              (r) =>
+                r.selectors.some((s) => /^a\s*:\s*hover$/.test(s)) &&
+                r.declarations.some((d) => d.prop === 'text-decoration' && d.value.includes('underline'))
+            );
+            if (!hasHover) errs.push('Add a mouse-hover CSS rule for the hyperlink that sets text-decoration to underline.');
+            return errs;
+          },
+        },
+        {
+          id: 14,
+          title: 'Task 14: CSS Opacity & Hover',
+          quote: 'Mr. Lam: "Final challenge! Make the image 50% transparent (0.5), and fully opaque (1) on mouse hover!"',
+          specs: [
+            { k: 'Image Normal', v: 'Opacity 0.5' },
+            { k: 'Image Hover', v: 'Opacity 1 on mouse hover' },
+          ],
+          check: (doc, win, rawCode) => {
+            const errs = [];
+            const img = doc.body ? doc.body.querySelector('img') : null;
+            if (!img || Math.abs(parseFloat(win.getComputedStyle(img).opacity) - 0.5) > 0.02) {
+              errs.push('Set the image opacity to 0.5.');
+            }
+            const rules = parseHeadCssRules(rawCode);
+            const hasHover = rules.some(
+              (r) =>
+                r.selectors.some((s) => /^img\s*:\s*hover$/.test(s)) &&
+                r.declarations.some((d) => d.prop === 'opacity' && Math.abs(parseFloat(d.value) - 1) < 0.01)
+            );
+            if (!hasHover) errs.push('Add a mouse-hover CSS rule for the image that sets opacity to 1.');
+            return errs;
+          },
+        },
+      ];
+
+      // -------------------- 5. DYNAMIC RETINA <CANVAS> TARGET PICTURE RENDERER --------------------
+      function renderTargetPicture(taskId) {
+        const W = 720;
+        const H = taskId >= 5 ? 600 : 390;
+        const dpr = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        // Chrome-style browser frame
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, W, H);
+
+        // Top tab bar
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 0, W, 38);
+
+        // Traffic lights
+        const dots = ['#fb7185', '#fbbf24', '#34d399'];
+        dots.forEach((c, i) => {
+          ctx.beginPath();
+          ctx.arc(20 + i * 16, 19, 5, 0, Math.PI * 2);
+          ctx.fillStyle = c;
+          ctx.fill();
+        });
+
+        // Browser Tab
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, 74, 7, 150, 31, 8, true, false);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px Inter, Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('🌐  STCC', 86, 26);
+
+        // Address bar
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 38, W, 30);
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, 14, 43, W - 28, 20, 6, true, false);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px Consolas, monospace';
+        ctx.fillText('mr_lam_stcc_page.html', 24, 57);
+
+        // Page Viewport Background
+        const pageY = 68;
+        const pageH = H - pageY;
+        ctx.fillStyle = taskId >= 9 ? '#add8e6' : '#ffffff'; // lightblue from Task 9+
+        ctx.fillRect(0, pageY, W, pageH);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, pageY, W, pageH);
+        ctx.clip();
+
+        let y = pageY + 28;
+        const padX = 24;
+
+        // Task 4+: <h1>STCC</h1> and <h6>Mr. Lam's Webpage</h6>
+        if (taskId >= 4) {
+          const centered = taskId >= 10;
+          ctx.textAlign = centered ? 'center' : 'left';
+          const xPos = centered ? W / 2 : padX;
+
+          ctx.fillStyle = taskId >= 11 ? '#ffffff' : '#000000';
+          ctx.font = 'bold 32px Georgia, "Times New Roman", serif';
+          ctx.fillText('STCC', xPos, y + 6);
+          y += 30;
+
+          ctx.fillStyle = '#000000';
+          const h6Size = taskId >= 12 ? 26 : 11;
+          ctx.font = `bold ${h6Size}px Georgia, "Times New Roman", serif`;
+          ctx.fillText("Mr. Lam's Webpage", xPos, y + (taskId >= 12 ? 8 : 0));
+          y += taskId >= 12 ? 32 : 20;
+        }
+
+        // Task 1+: <p>Welcome to Mr. Lam's IT Class</p>
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#000000';
+        ctx.font = '16px Georgia, "Times New Roman", serif';
+        ctx.fillText("Welcome to Mr. Lam's IT Class", padX, y);
+        y += 28;
+
+        // Task 2+: Saint Too Canaan College + <hr> + S2 + <br> + 2Lv 2Hp 2Ft 2Hn 2Pr
+        if (taskId >= 2) {
+          ctx.font = taskId >= 3 ? 'bold 16px Georgia, serif' : '16px Georgia, serif';
+          ctx.fillText('Saint Too Canaan College', padX, y);
+          y += 12;
+
+          // <hr>
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padX, y);
+          ctx.lineTo(W - padX, y);
+          ctx.stroke();
+          y += 22;
+
+          // S2
+          ctx.font = taskId >= 3 ? 'italic 16px Georgia, serif' : '16px Georgia, serif';
+          ctx.fillText('S2', padX, y);
+          y += 22;
+
+          // 2Lv 2Hp 2Ft 2Hn 2Pr
+          ctx.font = '16px Georgia, serif';
+          const clsText = '2Lv 2Hp 2Ft 2Hn 2Pr';
+          ctx.fillText(clsText, padX, y);
+          if (taskId >= 3) {
+            const tw = ctx.measureText(clsText).width;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(padX, y + 3);
+            ctx.lineTo(padX + tw, y + 3);
+            ctx.stroke();
+          }
+          y += 24;
+        }
+
+        // Task 5+: STCC Badge Image (304x340 scaled nicely to fit)
+        if (taskId >= 5) {
+          const imgW = 112;
+          const imgH = 125;
+          ctx.save();
+          ctx.globalAlpha = taskId >= 14 ? 0.5 : 1.0;
+          drawStccCrestOnCanvas(ctx, padX, y, imgW, imgH);
+          ctx.restore();
+
+          // Task 7+: Video player next to image so everything fits crisply in one picture
+          if (taskId >= 7) {
+            const vx = padX + imgW + 20;
+            const vw = 210;
+            const vh = 125;
+            ctx.fillStyle = '#0f172a';
+            roundRect(ctx, vx, y, vw, vh, 8, true, false);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('ECF SAINT TOO CANAAN COLLEGE', vx + vw / 2, y + 52);
+            ctx.fillStyle = '#5eead4';
+            ctx.font = '10px Arial, sans-serif';
+            ctx.fillText('stcc.mp4 (width="340")', vx + vw / 2, y + 70);
+            // Video controls bar
+            ctx.fillStyle = 'rgba(0,0,0,0.65)';
+            ctx.fillRect(vx, y + vh - 24, vw, 24);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'left';
+            ctx.font = '11px Arial, sans-serif';
+            ctx.fillText('▶  0:00 / 0:15   🔊  ⛶', vx + 10, y + vh - 8);
+          }
+
+          y += imgH + 18;
+        }
+
+        // Task 6+: Audio Player Bar
+        if (taskId >= 6) {
+          ctx.fillStyle = '#f1f5f9';
+          roundRect(ctx, padX, y, 250, 34, 17, true, false);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          roundRect(ctx, padX, y, 250, 34, 17, false, true);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 12px Arial, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('▶   0:00 / 0:03  ━━━━━━  🔊', padX + 14, y + 21);
+          y += 50;
+        }
+
+        // Task 8+: Hyperlink "Click Here"
+        if (taskId >= 8) {
+          const linkColor = taskId >= 11 ? '#ba55d3' : '#0000ee'; // mediumorchid from T11+
+          const linkSize = taskId >= 12 ? 38 : 16;
+          ctx.fillStyle = linkColor;
+          ctx.font = `${linkSize}px Georgia, "Times New Roman", serif`;
+          ctx.textAlign = 'left';
+          const linkText = 'Click Here';
+          ctx.fillText(linkText, padX, y + (taskId >= 12 ? 16 : 0));
+          // Underline shown unless Task 13+ (removed in normal state)
+          if (taskId < 13) {
+            const lw = ctx.measureText(linkText).width;
+            ctx.strokeStyle = linkColor;
+            ctx.lineWidth = taskId >= 12 ? 2.5 : 1.2;
+            ctx.beginPath();
+            ctx.moveTo(padX, y + (taskId >= 12 ? 20 : 3));
+            ctx.lineTo(padX + lw, y + (taskId >= 12 ? 20 : 3));
+            ctx.stroke();
+          }
+        }
+
+        // Hover State Side Badge for Tasks 13 & 14
+        if (taskId === 13 || taskId === 14) {
+          const bx = W - 216;
+          const by = H - 118;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          roundRect(ctx, bx, by, 198, 98, 12, true, false);
+          ctx.strokeStyle = '#6366f1';
+          ctx.lineWidth = 1.5;
+          roundRect(ctx, bx, by, 198, 98, 12, false, true);
+
+          ctx.fillStyle = '#4f46e5';
+          ctx.font = 'bold 11px Inter, Arial, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('🖱️ Mouse Hover State (:hover)', bx + 12, by + 20);
+
+          if (taskId === 13) {
+            ctx.fillStyle = '#ba55d3';
+            ctx.font = '24px Georgia, serif';
+            ctx.fillText('Click Here', bx + 16, by + 62);
+            const lw = ctx.measureText('Click Here').width;
+            ctx.strokeStyle = '#ba55d3';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx + 16, by + 66);
+            ctx.lineTo(bx + 16 + lw, by + 66);
+            ctx.stroke();
+            ctx.fillStyle = '#475569';
+            ctx.font = '10.5px Inter, Arial, sans-serif';
+            ctx.fillText('Underline appears on hover', bx + 12, by + 86);
+          } else {
+            drawStccCrestOnCanvas(ctx, bx + 14, by + 30, 50, 56);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12px Inter, Arial, sans-serif';
+            ctx.fillText('Opacity: 1.0', bx + 76, by + 56);
+            ctx.fillStyle = '#475569';
+            ctx.font = '10.5px Inter, Arial, sans-serif';
+            ctx.fillText('100% solid on hover', bx + 76, by + 74);
+          }
+        }
+
+        ctx.restore();
+        return canvas.toDataURL('image/png');
+      }
+
+      function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        if (fill) ctx.fill();
+        if (stroke) ctx.stroke();
+      }
+
+      function drawStccCrestOnCanvas(ctx, x, y, w, h) {
+        const g = ctx.createLinearGradient(x, y, x + w, y + h);
+        g.addColorStop(0, '#1e3a8a');
+        g.addColorStop(1, '#0f766e');
+        ctx.fillStyle = g;
+        roundRect(ctx, x, y, w, h, 8, true, false);
+
+        // Shield
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.5, y + h * 0.12);
+        ctx.lineTo(x + w * 0.84, y + h * 0.24);
+        ctx.lineTo(x + w * 0.78, y + h * 0.62);
+        ctx.quadraticCurveTo(x + w * 0.5, y + h * 0.86, x + w * 0.22, y + h * 0.62);
+        ctx.lineTo(x + w * 0.16, y + h * 0.24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = `bold ${Math.round(w * 0.2)}px Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('STCC', x + w * 0.5, y + h * 0.54);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.max(8, Math.round(w * 0.085))}px Arial, sans-serif`;
+        ctx.fillText('stcc.jpg', x + w * 0.5, y + h * 0.91);
+      }
+
+      // -------------------- 6. STRICT HTML & CSS SYNTAX VALIDATOR --------------------
+      function validateSyntax(code) {
+        const errors = [];
+        function getLine(idx) {
+          let l = 1;
+          for (let i = 0; i < idx && i < code.length; i++) if (code[i] === '\n') l++;
+          return l;
+        }
+
+        // Brackets & quotes
+        let inTag = false, tagStartLine = 1, quote = null, quoteLine = 1;
+        for (let i = 0; i < code.length; i++) {
+          const ch = code[i];
+          const line = getLine(i);
+          if (!inTag && code.slice(i, i + 4) === '<!--') {
+            const end = code.indexOf('-->', i + 4);
+            if (end === -1) {
+              errors.push({ line, message: `Line ${line}: Unclosed HTML comment <!--.` });
+              break;
+            }
+            i = end + 2;
+            continue;
+          }
+          if (inTag) {
+            if (quote) {
+              if (ch === quote) quote = null;
+            } else {
+              if (ch === '"' || ch === "'") { quote = ch; quoteLine = line; }
+              else if (ch === '<') {
+                errors.push({ line: tagStartLine, message: `Line ${tagStartLine}: Unclosed '<' before next tag.` });
+                tagStartLine = line;
+              } else if (ch === '>') inTag = false;
+            }
+          } else if (ch === '<') {
+            inTag = true; tagStartLine = line; quote = null;
+          }
+        }
+        if (quote) errors.push({ line: quoteLine, message: `Line ${quoteLine}: Unclosed quote (${quote}) in HTML tag.` });
+        else if (inTag) errors.push({ line: tagStartLine, message: `Line ${tagStartLine}: Missing closing '>' for tag.` });
+
+        // Tag stack
+        const noComments = code.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+        const stack = [];
+        const tagRegex = /<(\/?)\s*([!a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
+        let tm, hasHtml = false, hasHead = false, hasBody = false;
+
+        while ((tm = tagRegex.exec(noComments)) !== null) {
+          const isClose = tm[1] === '/';
+          const tag = tm[2].toLowerCase();
+          const attrs = tm[3] || '';
+          const line = getLine(tm.index);
+
+          if (tag === '!doctype') continue;
+          if (!isClose && tag === 'html') hasHtml = true;
+          if (!isClose && tag === 'head') hasHead = true;
+          if (!isClose && tag === 'body') hasBody = true;
+
+          if (VOID_TAGS.has(tag)) {
+            if (isClose) errors.push({ line, message: `Line ${line}: <${tag}> is a void tag and must NOT have </${tag}>.` });
+            continue;
+          }
+          if (!isClose && attrs.trim().endsWith('/')) continue;
+
+          if (!isClose) {
+            if (tag === 'style' && !stack.some((s) => s.name === 'head')) {
+              errors.push({ line, message: `Line ${line}: <style> must be placed inside <head>...</head>.` });
+            }
+            stack.push({ name: tag, line });
+          } else {
+            if (!stack.length) {
+              errors.push({ line, message: `Line ${line}: Unexpected closing tag </${tag}>.` });
+            } else if (stack[stack.length - 1].name === tag) {
+              stack.pop();
+            } else {
+              const deeper = stack.findIndex((s) => s.name === tag);
+              if (deeper !== -1) {
+                while (stack.length - 1 > deeper) {
+                  const unc = stack.pop();
+                  errors.push({ line: unc.line, message: `Line ${unc.line}: Unclosed <${unc.name}> tag.` });
+                }
+                stack.pop();
+              } else {
+                const top = stack[stack.length - 1];
+                errors.push({ line, message: `Line ${line}: Mismatched </${tag}> (expected </${top.name}> from line ${top.line}).` });
+              }
+            }
+          }
+        }
+        stack.forEach((unc) => errors.push({ line: unc.line, message: `Line ${unc.line}: Unclosed <${unc.name}> tag.` }));
+        if (!hasHtml) errors.push({ line: 1, message: 'Line 1: Missing <html> tag.' });
+        if (!hasHead) errors.push({ line: 1, message: 'Line 1: Missing <head> tag.' });
+        if (!hasBody) errors.push({ line: 1, message: 'Line 1: Missing <body> tag.' });
+
+        // CSS inside <style>
+        const styleRegex = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+        let sm;
+        while ((sm = styleRegex.exec(code)) !== null) {
+          const rawCss = sm[1];
+          const styleLine = getLine(sm.index + sm[0].indexOf('>') + 1);
+          const cleanCss = rawCss.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+
+          let depth = 0, openLine = styleLine;
+          for (let i = 0; i < cleanCss.length; i++) {
+            const l = styleLine + cleanCss.slice(0, i).split('\n').length - 1;
+            if (cleanCss[i] === '{') { depth++; openLine = l; }
+            else if (cleanCss[i] === '}') {
+              depth--;
+              if (depth < 0) { errors.push({ line: l, message: `Line ${l}: Unexpected '}' in CSS.` }); depth = 0; }
+            }
+          }
+          if (depth > 0) errors.push({ line: openLine, message: `Line ${openLine}: Missing closing '}' in CSS.` });
+
+          const ruleRegex = /([^{}]*)\{([^{}]*)\}/g;
+          let rm;
+          while ((rm = ruleRegex.exec(cleanCss)) !== null) {
+            const sel = rm[1].trim();
+            const body = rm[2];
+            const ruleLine = styleLine + cleanCss.slice(0, rm.index + rm[0].indexOf('{')).split('\n').length - 1;
+            if (!sel) errors.push({ line: ruleLine, message: `Line ${ruleLine}: Missing CSS selector before '{'.` });
+
+            const decls = [];
+            body.split('\n').forEach((bLine, idx) => {
+              const t = bLine.trim();
+              if (!t) return;
+              const curLine = ruleLine + idx;
+              const parts = t.split(';');
+              parts.forEach((p, pIdx) => {
+                const pt = p.trim();
+                if (!pt) return;
+                const hasSemi = pIdx < parts.length - 1;
+                if (!pt.includes(':')) {
+                  errors.push({ line: curLine, message: `Line ${curLine}: Missing colon ':' in "${pt}".` });
+                } else {
+                  const ci = pt.indexOf(':');
+                  const prop = pt.slice(0, ci).trim();
+                  const val = pt.slice(ci + 1).trim();
+                  if (!/^[a-z-]+$/i.test(prop)) errors.push({ line: curLine, message: `Line ${curLine}: Invalid CSS property "${prop}".` });
+                  if (!val) errors.push({ line: curLine, message: `Line ${curLine}: Missing value after "${prop}:".` });
+                }
+                decls.push({ text: pt, line: curLine, hasSemi });
+              });
+            });
+            for (let d = 0; d < decls.length - 1; d++) {
+              if (!decls[d].hasSemi) errors.push({ line: decls[d].line, message: `Line ${decls[d].line}: Missing semicolon ';' after "${decls[d].text}".` });
+            }
+          }
+        }
+        return errors;
+      }
+
+      // -------------------- 7. OFFLINE MEDIA SYNTHESIS (IFRAME) --------------------
+      function isLocalSrc(src) {
+        const s = (src || '').trim().toLowerCase();
+        return s.length > 0 && !s.startsWith('http://') && !s.startsWith('https://') && !s.startsWith('data:') && !s.startsWith('blob:');
+      }
+
+      function createStccSvgDataUrl() {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="304" height="340" viewBox="0 0 304 340">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f766e"/></linearGradient></defs>
+          <rect width="304" height="340" rx="16" fill="url(#g)"/>
+          <path d="M152 34 L250 68 L236 184 C228 242 188 276 152 292 C116 276 76 242 68 184 L54 68 Z" fill="#dc2626" stroke="#facc15" stroke-width="6"/>
+          <path d="M72 200 L232 76 L242 122 L88 238 Z" fill="#1e3a8a"/>
+          <text x="152" y="168" font-family="Georgia,serif" font-size="34" font-weight="800" fill="#fef08a" text-anchor="middle">STCC</text>
+          <rect x="20" y="294" width="264" height="30" rx="8" fill="#ffffff" opacity="0.95"/>
+          <text x="152" y="313" font-family="Arial,sans-serif" font-size="11.5" font-weight="800" fill="#1e293b" text-anchor="middle">ECF SAINT TOO CANAAN COLLEGE</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      let cachedWavUrl = null;
+      function getSynthAudioUrl() {
+        if (cachedWavUrl) return cachedWavUrl;
+        const rate = 22050, total = Math.floor(rate * 3.0);
+        const buf = new ArrayBuffer(44 + total * 2), view = new DataView(buf);
+        const w = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+        w(0, 'RIFF'); view.setUint32(4, 36 + total * 2, true);
+        w(8, 'WAVE'); w(12, 'fmt '); view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+        view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        w(36, 'data'); view.setUint32(40, total * 2, true);
+        const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 523.25];
+        const seg = total / notes.length;
+        for (let i = 0; i < total; i++) {
+          const f = notes[Math.min(notes.length - 1, Math.floor(i / seg))];
+          const env = Math.sin(Math.PI * ((i % seg) / seg));
+          view.setInt16(44 + i * 2, Math.sin((2 * Math.PI * f * i) / rate) * 0.35 * env * 32767, true);
+        }
+        cachedWavUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+        return cachedWavUrl;
+      }
+
+      function attachSynthVideo(videoEl, doc) {
+        try {
+          const c = doc.createElement('canvas');
+          c.width = 340; c.height = 192;
+          const ctx = c.getContext('2d');
+          let t = 0;
+          function tick() {
+            t++;
+            const g = ctx.createLinearGradient(0, 0, 340, 192);
+            g.addColorStop(0, '#1e1b4b'); g.addColorStop(1, '#0f766e');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 340, 192);
+            ctx.beginPath();
+            ctx.arc(170 + Math.cos(t * 0.04) * 90, 80 + Math.sin(t * 0.04) * 28, 12, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.55)'; ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Arial,sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('ECF SAINT TOO CANAAN COLLEGE', 170, 92);
+            ctx.fillStyle = '#99f6e4'; ctx.font = '12px Arial,sans-serif';
+            ctx.fillText('STCC Promo Video (stcc.mp4)', 170, 114);
+            if (doc.defaultView) doc.defaultView.requestAnimationFrame(tick);
+          }
+          tick();
+          if (typeof c.captureStream === 'function') {
+            videoEl.srcObject = c.captureStream(24);
+            videoEl.muted = true;
+            videoEl.playsInline = true;
+            videoEl.play().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function hydrateIframe(doc) {
+        doc.querySelectorAll('img').forEach((img) => {
+          const orig = img.getAttribute('src') || '';
+          if (isLocalSrc(orig)) {
+            img.setAttribute('data-orig-src', orig);
+            img.setAttribute('src', createStccSvgDataUrl());
+          }
+        });
+        const wav = getSynthAudioUrl();
+        doc.querySelectorAll('audio').forEach((a) => {
+          const orig = a.getAttribute('src') || '';
+          if (isLocalSrc(orig)) { a.setAttribute('data-orig-src', orig); a.setAttribute('src', wav); }
+          a.querySelectorAll('source').forEach((s) => {
+            const so = s.getAttribute('src') || '';
+            if (isLocalSrc(so)) { s.setAttribute('data-orig-src', so); s.setAttribute('src', wav); a.load(); }
+          });
+        });
+        doc.querySelectorAll('video').forEach((v) => {
+          const orig = v.getAttribute('src') || '';
+          let local = isLocalSrc(orig);
+          if (local) v.setAttribute('data-orig-src', orig);
+          v.querySelectorAll('source').forEach((s) => {
+            const so = s.getAttribute('src') || '';
+            if (isLocalSrc(so)) { s.setAttribute('data-orig-src', so); local = true; }
+          });
+          if (local) attachSynthVideo(v, doc);
+        });
+        doc.querySelectorAll('a').forEach((a) => {
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            linkToastMsg.textContent = `Hyperlink clicked → ${a.getAttribute('href') || '(empty)'}`;
+            linkToast.classList.add('show');
+          });
+        });
+      }
+
+      // -------------------- 8. STATE & DOM REFS --------------------
+      let maxUnlocked = Math.max(0, Math.min(TASKS.length - 1, parseInt(localStorage.getItem(KEY_MAX_UNLOCKED) || '0', 10) || 0));
+      let activeIdx = Math.max(0, Math.min(maxUnlocked, parseInt(localStorage.getItem(KEY_ACTIVE) || '0', 10) || 0));
+      let passedSet = new Set(JSON.parse(localStorage.getItem(KEY_PASSED) || '[]'));
+      let errorLines = new Set();
+      let victoryShown = passedSet.size === TASKS.length;
+
+      const mrLamMini = document.getElementById('mrLamMini');
+      const prevBtn = document.getElementById('prevBtn');
+      const progressText = document.getElementById('progressText');
+      const progressFill = document.getElementById('progressFill');
+      const runBtn = document.getElementById('runBtn');
+      const openResetBtn = document.getElementById('openResetBtn');
+
+      const missionTitle = document.getElementById('missionTitle');
+      const missionStatus = document.getElementById('missionStatus');
+      const mrLamQuote = document.getElementById('mrLamQuote');
+      const specsWrap = document.getElementById('specsWrap');
+      const feedbackStrip = document.getElementById('feedbackStrip');
+      const feedbackList = document.getElementById('feedbackList');
+      const nextBtn = document.getElementById('nextBtn');
+
+      const codeEditor = document.getElementById('codeEditor');
+      const gutter = document.getElementById('gutter');
+
+      const targetPanel = document.getElementById('targetPanel');
+      const livePanel = document.getElementById('livePanel');
+      const targetImg = document.getElementById('targetImg');
+      const liveTabTitle = document.getElementById('liveTabTitle');
+      const liveStatusPill = document.getElementById('liveStatusPill');
+      const previewFrame = document.getElementById('previewFrame');
+      const linkToast = document.getElementById('linkToast');
+      const linkToastMsg = document.getElementById('linkToastMsg');
+      const closeToastBtn = document.getElementById('closeToastBtn');
+
+      const zoomBtn = document.getElementById('zoomBtn');
+      const zoomModal = document.getElementById('zoomModal');
+      const zoomImg = document.getElementById('zoomImg');
+      const closeZoomBtn = document.getElementById('closeZoomBtn');
+
+      const resetModal = document.getElementById('resetModal');
+      const cancelResetBtn = document.getElementById('cancelResetBtn');
+      const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+      const victoryModal = document.getElementById('victoryModal');
+      const victoryAvatar = document.getElementById('victoryAvatar');
+      const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
+      const closeVictoryBtn = document.getElementById('closeVictoryBtn');
+
+      // -------------------- 9. UI RENDERING --------------------
+      function setMood(mood) {
+        mrLamMini.className = 'mr-lam-mini mood-' + mood;
+        mrLamMini.innerHTML = getMrLamSvg(mood, 34);
+      }
+
+      function renderGutter() {
+        const lines = codeEditor.value.split('\n').length;
+        const curLine = codeEditor.value.slice(0, codeEditor.selectionStart || 0).split('\n').length;
+        let html = '';
+        for (let i = 1; i <= lines; i++) {
+          let cls = 'gutter-line';
+          if (errorLines.has(i)) cls += ' err-line';
+          else if (i === curLine) cls += ' cur-line';
+          html += `<div class="${cls}">${i}</div>`;
+        }
+        gutter.innerHTML = html;
+      }
+
+      function renderTaskUI() {
+        const t = TASKS[activeIdx];
+        const isPassed = passedSet.has(t.id);
+
+        progressText.textContent = `Task ${t.id} / ${TASKS.length}`;
+        progressFill.style.width = `${Math.round((passedSet.size / TASKS.length) * 100)}%`;
+        prevBtn.disabled = activeIdx === 0;
+
+        missionTitle.textContent = t.title;
+        mrLamQuote.textContent = t.quote;
+
+        if (isPassed) {
+          missionStatus.textContent = '✅ Passed';
+          missionStatus.className = 'pill pill-emerald';
+        } else {
+          missionStatus.textContent = 'In Progress';
+          missionStatus.className = 'pill pill-slate';
+        }
+
+        specsWrap.innerHTML = '';
+        t.specs.forEach((s) => {
+          const chip = document.createElement('div');
+          chip.className = 'spec-chip';
+          chip.innerHTML = `<span>${s.k}:</span> <strong>${s.v}</strong>`;
+          specsWrap.appendChild(chip);
+        });
+
+        // Render Target Template Picture onto canvas -> img
+        const dataUrl = renderTargetPicture(t.id);
+        targetImg.src = dataUrl;
+        zoomImg.src = dataUrl;
+      }
+
+      function setFeedback(type, items, showNext) {
+        feedbackStrip.className = 'feedback-strip' + (type ? ' state-' + type : '');
+        feedbackList.innerHTML = '';
+        items.forEach((msg) => {
+          const li = document.createElement('li');
+          li.textContent = msg;
+          feedbackList.appendChild(li);
+        });
+        nextBtn.style.display = showNext && activeIdx < TASKS.length - 1 ? 'inline-flex' : 'none';
+      }
+
+      // -------------------- 10. RUN & STRICT EXACT-MATCH CHECKER --------------------
+      function runAndCheck() {
+        const rawCode = codeEditor.value;
+        localStorage.setItem(KEY_CODE, rawCode);
+        linkToast.classList.remove('show');
+
+        // Step 1: Strict Syntax Validation
+        const synErrors = validateSyntax(rawCode);
+        errorLines = new Set(synErrors.map((e) => e.line));
+        renderGutter();
+
+        if (synErrors.length > 0) {
+          setMood('error');
+          liveStatusPill.textContent = 'Syntax Error';
+          liveStatusPill.className = 'pill pill-rose';
+          setFeedback('error', synErrors.map((e) => '❌ ' + e.message), false);
+          return;
+        }
+
+        // Step 2: Render Live Preview
+        liveStatusPill.textContent = 'Live';
+        liveStatusPill.className = 'pill pill-emerald';
+        previewFrame.srcdoc = rawCode;
+
+        previewFrame.onload = () => {
+          const doc = previewFrame.contentDocument;
+          const win = previewFrame.contentWindow;
+          if (!doc || !win) return;
+
+          hydrateIframe(doc);
+
+          const titleEl = doc.querySelector('title');
+          liveTabTitle.textContent = titleEl && titleEl.textContent.trim() ? titleEl.textContent.trim() : 'Untitled';
+
+          // Step 3: Check BOTH current task AND all previous tasks (continuous webpage)
+          const mismatches = [];
+          for (let i = 0; i <= activeIdx; i++) {
+            const taskErrs = TASKS[i].check(doc, win, rawCode);
+            taskErrs.forEach((msg) => {
+              mismatches.push(i < activeIdx ? `(Task ${TASKS[i].id}) ${msg}` : msg);
+            });
+          }
+
+          const currentTask = TASKS[activeIdx];
+          if (mismatches.length === 0) {
+            passedSet.add(currentTask.id);
+            localStorage.setItem(KEY_PASSED, JSON.stringify(Array.from(passedSet)));
+            if (activeIdx + 1 > maxUnlocked && activeIdx + 1 < TASKS.length) {
+              maxUnlocked = activeIdx + 1;
+              localStorage.setItem(KEY_MAX_UNLOCKED, String(maxUnlocked));
+            }
+
+            if (passedSet.size === TASKS.length) {
+              setMood('victory');
+              setFeedback('passed', ['🎉 All 14 Tasks Passed! Your webpage matches Mr. Lam\'s template 100%!'], false);
+              if (!victoryShown) {
+                victoryShown = true;
+                victoryAvatar.innerHTML = getMrLamSvg('victory', 80);
+                victoryModal.classList.add('open');
+              }
+            } else {
+              setMood('passed');
+              setFeedback('passed', [`✅ Task ${currentTask.id} Passed! Exact match to the Target Template.`], true);
+            }
+            renderTaskUI();
+          } else {
+            setMood('ready');
+            setFeedback('mismatch', mismatches.map((m) => '• ' + m), passedSet.has(currentTask.id));
+          }
+        };
+      }
+
+      // -------------------- 11. EVENT LISTENERS --------------------
+      codeEditor.addEventListener('input', () => {
+        localStorage.setItem(KEY_CODE, codeEditor.value);
+        renderGutter();
+      });
+      codeEditor.addEventListener('click', renderGutter);
+      codeEditor.addEventListener('keyup', renderGutter);
+      codeEditor.addEventListener('scroll', () => { gutter.scrollTop = codeEditor.scrollTop; });
+
+      codeEditor.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const s = codeEditor.selectionStart, end = codeEditor.selectionEnd;
+          codeEditor.value = codeEditor.value.slice(0, s) + '  ' + codeEditor.value.slice(end);
+          codeEditor.selectionStart = codeEditor.selectionEnd = s + 2;
+          localStorage.setItem(KEY_CODE, codeEditor.value);
+          renderGutter();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          runAndCheck();
+        }
+      });
+
+      runBtn.addEventListener('click', runAndCheck);
+
+      nextBtn.addEventListener('click', () => {
+        if (activeIdx < maxUnlocked) {
+          activeIdx++;
+          localStorage.setItem(KEY_ACTIVE, String(activeIdx));
+          renderTaskUI();
+          setMood('ready');
+          runAndCheck();
+        }
+      });
+
+      prevBtn.addEventListener('click', () => {
+        if (activeIdx > 0) {
+          activeIdx--;
+          localStorage.setItem(KEY_ACTIVE, String(activeIdx));
+          renderTaskUI();
+          setMood('ready');
+          runAndCheck();
+        }
+      });
+
+      // View mode switcher
+      document.querySelectorAll('.seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const mode = btn.getAttribute('data-view');
+          targetPanel.classList.toggle('hidden-panel', mode === 'live');
+          livePanel.classList.toggle('hidden-panel', mode === 'target');
+        });
+      });
+
+      // Zoom modal
+      zoomBtn.addEventListener('click', () => zoomModal.classList.add('open'));
+      targetImg.addEventListener('click', () => zoomModal.classList.add('open'));
+      closeZoomBtn.addEventListener('click', () => zoomModal.classList.remove('open'));
+      zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) zoomModal.classList.remove('open'); });
+
+      // Reset modal
+      openResetBtn.addEventListener('click', () => resetModal.classList.add('open'));
+      cancelResetBtn.addEventListener('click', () => resetModal.classList.remove('open'));
+      confirmResetBtn.addEventListener('click', () => {
+        maxUnlocked = 0; activeIdx = 0; passedSet = new Set(); errorLines = new Set(); victoryShown = false;
+        localStorage.setItem(KEY_MAX_UNLOCKED, '0');
+        localStorage.setItem(KEY_ACTIVE, '0');
+        localStorage.setItem(KEY_PASSED, '[]');
+        localStorage.setItem(KEY_CODE, INITIAL_SKELETON);
+        codeEditor.value = INITIAL_SKELETON;
+        resetModal.classList.remove('open');
+        renderGutter();
+        renderTaskUI();
+        setMood('ready');
+        runAndCheck();
+      });
+
+      // Victory modal
+      downloadHtmlBtn.addEventListener('click', () => {
+        const blob = new Blob([codeEditor.value], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'mr_lam_stcc_page.html';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      closeVictoryBtn.addEventListener('click', () => victoryModal.classList.remove('open'));
+      closeToastBtn.addEventListener('click', () => linkToast.classList.remove('show'));
+
+      // -------------------- 12. INITIALIZE --------------------
+      codeEditor.value = localStorage.getItem(KEY_CODE) || INITIAL_SKELETON;
+      setMood('ready');
+      renderGutter();
+      renderTaskUI();
+      runAndCheck();
+    })();
+  </script>
+</body>
+</html>
