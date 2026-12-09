@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Printer Mayhem! | Cartoon ICT Lab</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Outfit:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        fredoka: ['Fredoka', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        cartoon: {
+                            yellow: '#facc15',
+                            pink: '#ec4899',
+                            cyan: '#06b6d4',
+                            purple: '#8b5cf6',
+                            green: '#10b981',
+                            red: '#ef4444',
+                            dark: '#0f172a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden !important;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        body { 
+            font-family: 'Fredoka', sans-serif; 
+            background: #1e1b4b;
+            background-image: radial-gradient(#312e81 2px, transparent 2px);
+            background-size: 24px 24px;
+            color: #ffffff; 
+        }
+
+        .comic-border {
+            border: 4px solid #000000;
+            box-shadow: 6px 6px 0px #000000;
+        }
+
+        .comic-border-sm {
+            border: 3px solid #000000;
+            box-shadow: 3px 3px 0px #000000;
+        }
+
+        .comic-text {
+            text-shadow: 2px 2px 0px #000;
+        }
+
+        /* Draggable Document Styling */
+        .doc-card {
+            cursor: grab;
+            touch-action: none;
+            transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.15s ease;
+            z-index: 40;
+        }
+
+        .doc-card:hover {
+            transform: translateY(-4px) rotate(-1deg) scale(1.03);
+        }
+
+        .doc-card:active, .doc-card.dragging {
+            cursor: grabbing;
+            transform: scale(1.08) rotate(3deg);
+            box-shadow: 8px 8px 0px #000000;
+            z-index: 100;
+        }
+
+        /* Target Printer Bots */
+        .printer-bot {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .printer-bot.drag-over {
+            transform: scale(1.06) rotate(-1deg);
+            box-shadow: 0 0 0px 6px #facc15, 6px 6px 0px #000000 !important;
+            background-color: #fef08a !important;
+            color: #000 !important;
+        }
+
+        /* Googly Eyes */
+        .googly-eye {
+            width: 18px;
+            height: 18px;
+            background: white;
+            border: 2px solid black;
+            border-radius: 50%;
+            position: relative;
+            display: inline-block;
+        }
+
+        .pupil {
+            width: 7px;
+            height: 7px;
+            background: black;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: all 0.05s linear;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e1b4b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ec4899;
+            border-radius: 6px;
+            border: 2px solid black;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between relative overflow-hidden p-2 sm:p-4">
+
+    <!-- Cartoon Header Bar -->
+    <header class="bg-amber-400 text-black comic-border w-full z-30 px-3 py-2 sm:px-5 sm:py-2.5 flex justify-between items-center rounded-2xl flex-shrink-0 gap-2">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-pink-500 comic-border-sm flex items-center justify-center text-white text-xl sm:text-2xl animate-float">
+                <i class="fas fa-print"></i>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-xl font-black tracking-wide uppercase comic-text text-white flex items-center gap-2">
+                    PRINTER MAYHEM! <span class="hidden sm:inline-block text-xs bg-black text-amber-300 px-2 py-0.5 rounded-lg border border-amber-300 font-mono">ICT LAB</span>
+                </h1>
+                <p class="text-[10px] sm:text-xs text-black font-bold uppercase tracking-wider hidden sm:block">Learn How Printers Work • Interactive STEM Visualizer</p>
+            </div>
+        </div>
+
+        <!-- Navigation Tab Switcher -->
+        <nav class="flex items-center gap-1 sm:gap-2">
+            <button onclick="switchTab('dispatch')" id="tab-dispatch" class="px-3 sm:px-4 py-2 rounded-xl border-2 border-black font-extrabold text-xs sm:text-sm flex items-center gap-2 bg-pink-500 text-white shadow-[3px_3px_0px_#000] hover:scale-105 transition-all">
+                <i class="fas fa-truck-fast"></i>
+                <span>1. Job Dispatch</span>
+            </button>
+            <button onclick="switchTab('inside')" id="tab-inside" class="px-3 sm:px-4 py-2 rounded-xl border-2 border-black font-extrabold text-xs sm:text-sm flex items-center gap-2 bg-slate-800 text-slate-300 shadow-[3px_3px_0px_#000] hover:scale-105 transition-all">
+                <i class="fas fa-microchip"></i>
+                <span>2. Engine Visualizer</span>
+            </button>
+        </nav>
+
+        <!-- Stats Counter -->
+        <div class="flex items-center gap-2">
+            <div class="bg-white text-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl comic-border-sm flex items-center gap-1.5 text-xs sm:text-sm font-black">
+                <i class="fas fa-star text-amber-500"></i>
+                <span id="score-val">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT VIEW 1: DRAG & DROP JOB DISPATCH -->
+    <main id="view-dispatch" class="flex-grow grid grid-rows-12 gap-3 my-2 overflow-hidden relative">
+        <!-- Top Section: Computer Print Queue (Source Documents) -->
+        <section class="row-span-4 bg-indigo-900/90 comic-border rounded-2xl p-3 flex flex-col justify-between relative overflow-hidden">
+            <div class="flex justify-between items-center mb-1 border-b-2 border-indigo-700/60 pb-1">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500 inline-block border border-black"></span>
+                    <span class="w-3 h-3 rounded-full bg-yellow-500 inline-block border border-black"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500 inline-block border border-black"></span>
+                    <span class="text-xs font-mono font-bold text-indigo-200 uppercase tracking-wider ml-2">💻 Computer Print Spooler (Drag a Document!)</span>
+                </div>
+                <div class="text-[11px] bg-indigo-950 text-indigo-300 px-2 py-0.5 rounded-lg border border-indigo-700 font-mono">
+                    Spooler Status: <strong class="text-emerald-400">READY</strong>
+                </div>
+            </div>
+
+            <!-- Draggable Print Jobs Row -->
+            <div id="jobs-container" class="flex-grow flex items-center justify-around gap-2 sm:gap-4 overflow-x-auto py-1">
+                <!-- Dynamically generated job cards -->
+            </div>
+        </section>
+
+        <!-- Bottom Section: Target Printer Characters -->
+        <section class="row-span-8 bg-slate-900/90 comic-border rounded-2xl p-3 flex flex-col justify-between relative overflow-hidden">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-xs sm:text-sm font-black uppercase text-amber-400 tracking-wider flex items-center gap-2">
+                    <i class="fas fa-robot"></i> Match Each Document to the Correct Printer Type!
+                </h2>
+                <button onclick="resetDispatchJobs()" class="text-[11px] bg-pink-500 hover:bg-pink-600 text-white font-bold px-2.5 py-1 rounded-lg border border-black shadow-[2px_2px_0px_#000] transition-all">
+                    <i class="fas fa-rotate"></i> New Job Queue
+                </button>
+            </div>
+
+            <!-- Printer Character Cards Grid -->
+            <div id="printers-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3 flex-grow items-stretch">
+                <!-- Dynamically generated printer bot drop zones -->
+            </div>
+        </section>
+    </main>
+
+    <!-- MAIN CONTENT VIEW 2: INSIDE ENGINE INTERACTIVE VISUALIZER -->
+    <main id="view-inside" class="flex-grow hidden grid-cols-1 md:grid-cols-12 gap-3 my-2 overflow-hidden">
+        <!-- Sidebar Selector -->
+        <section class="md:col-span-4 bg-slate-900/90 comic-border rounded-2xl p-3 flex flex-col justify-between overflow-y-auto gap-2">
+            <div>
+                <h2 class="text-sm font-black text-amber-400 uppercase tracking-wide flex items-center gap-2 border-b-2 border-slate-800 pb-2 mb-2">
+                    <i class="fas fa-microchip"></i> Choose Printer Mechanism
+                </h2>
+                <div class="space-y-2">
+                    <button onclick="selectEngine('inkjet')" id="eng-btn-inkjet" class="w-full text-left p-2.5 rounded-xl border-2 border-black bg-amber-400 text-black font-bold text-xs flex items-center justify-between shadow-[3px_3px_0px_#000] hover:scale-[1.02] transition-all">
+                        <span class="flex items-center gap-2"><i class="fas fa-spray-can text-pink-600 text-base"></i> Inkjet Printer</span>
+                        <span class="bg-black text-white px-1.5 py-0.5 rounded text-[10px]">CMYK Liquid</span>
+                    </button>
+                    <button onclick="selectEngine('laser')" id="eng-btn-laser" class="w-full text-left p-2.5 rounded-xl border-2 border-black bg-slate-800 text-white font-bold text-xs flex items-center justify-between shadow-[3px_3px_0px_#000] hover:scale-[1.02] transition-all">
+                        <span class="flex items-center gap-2"><i class="fas fa-bolt text-cyan-400 text-base"></i> Laser Printer</span>
+                        <span class="bg-black text-white px-1.5 py-0.5 rounded text-[10px]">Toner & Drum</span>
+                    </button>
+                    <button onclick="selectEngine('thermal')" id="eng-btn-thermal" class="w-full text-left p-2.5 rounded-xl border-2 border-black bg-slate-800 text-white font-bold text-xs flex items-center justify-between shadow-[3px_3px_0px_#000] hover:scale-[1.02] transition-all">
+                        <span class="flex items-center gap-2"><i class="fas fa-fire text-red-400 text-base"></i> Thermal Printer</span>
+                        <span class="bg-black text-white px-1.5 py-0.5 rounded text-[10px]">Heat Element</span>
+                    </button>
+                    <button onclick="selectEngine('3d')" id="eng-btn-3d" class="w-full text-left p-2.5 rounded-xl border-2 border-black bg-slate-800 text-white font-bold text-xs flex items-center justify-between shadow-[3px_3px_0px_#000] hover:scale-[1.02] transition-all">
+                        <span class="flex items-center gap-2"><i class="fas fa-cube text-purple-400 text-base"></i> 3D Printer</span>
+                        <span class="bg-black text-white px-1.5 py-0.5 rounded text-[10px]">PLA Extruder</span>
+                    </button>
+                    <button onclick="selectEngine('plotter')" id="eng-btn-plotter" class="w-full text-left p-2.5 rounded-xl border-2 border-black bg-slate-800 text-white font-bold text-xs flex items-center justify-between shadow-[3px_3px_0px_#000] hover:scale-[1.02] transition-all">
+                        <span class="flex items-center gap-2"><i class="fas fa-scroll text-blue-400 text-base"></i> Plotter</span>
+                        <span class="bg-black text-white px-1.5 py-0.5 rounded text-[10px]">Vector Gantry</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tech Details Box -->
+            <div id="engine-tech-info" class="bg-indigo-950 p-3 rounded-xl border border-indigo-700 text-xs space-y-1.5">
+                <span id="engine-tech-heading" class="text-amber-400 font-black block uppercase font-mono text-[11px] flex items-center gap-1.5">
+                    <i class="fas fa-circle-info"></i> How It Works
+                </span>
+                <p id="engine-info-text" class="text-slate-200 text-[11px] leading-relaxed">
+                    Select an engine to see how it operates frame-by-frame!
+                </p>
+            </div>
+        </section>
+
+        <!-- Main Animation & Simulation Display Screen -->
+        <section class="md:col-span-8 bg-slate-950 comic-border rounded-2xl p-3 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+            <div class="flex flex-wrap justify-between items-center mb-2 z-10 gap-2">
+                <h3 id="engine-title" class="text-sm sm:text-base font-black text-white uppercase tracking-wide flex items-center gap-2">
+                    <i class="fas fa-gear text-amber-400 animate-spin"></i> Inkjet Engine Visualizer
+                </h3>
+                <div class="flex gap-2">
+                    <button onclick="toggleEngineAnimation()" id="engine-action-btn" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black px-3.5 py-1.5 rounded-xl border-2 border-black shadow-[3px_3px_0px_#000] active:translate-y-0.5 transition-all flex items-center gap-1.5">
+                        <i id="engine-btn-icon" class="fas fa-play"></i> <span id="engine-btn-text">Start Simulation</span>
+                    </button>
+                    <button onclick="resetEngineAnimation()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-black px-2.5 py-1.5 rounded-xl border-2 border-black shadow-[2px_2px_0px_#000]">
+                        <i class="fas fa-rotate"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Canvas Visualizer -->
+            <div class="flex-grow w-full h-[260px] sm:h-[320px] bg-slate-900 rounded-xl border-2 border-slate-800 relative flex items-center justify-center overflow-hidden">
+                <canvas id="engine-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Educational Step Overlay Indicator -->
+            <div class="mt-2 bg-slate-900 border border-slate-700 p-2.5 rounded-xl flex items-center justify-between text-xs">
+                <div class="flex items-center gap-2">
+                    <span id="engine-step-badge" class="bg-pink-500 text-white font-mono px-2 py-0.5 rounded text-[11px] font-bold">CYCLE ACTIVE</span>
+                    <span id="engine-step-desc" class="text-slate-200 font-semibold text-[11px]">Ready for print command...</span>
+                </div>
+                <div class="text-[11px] font-mono text-cyan-400 hidden sm:block">
+                    Resolution: <span id="engine-dpi-val">1200 DPI</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Cartoon Footer Status Bar -->
+    <footer class="bg-indigo-950 border-2 border-black rounded-xl p-2 px-3 flex flex-col sm:flex-row justify-between items-center gap-1 text-[11px] font-mono text-indigo-300 flex-shrink-0">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>ICT LAB STATUS: <strong class="text-white">ONLINE • INTERACTIVE SIMULATOR</strong></span>
+        </div>
+        <div class="text-center sm:text-right text-indigo-400">
+            Printer Mayhem! • Interactive Computer Science Lab
+        </div>
+    </footer>
+
+    <!-- Toast / Notification Banner -->
+    <div id="toast-banner" class="fixed top-16 right-4 z-50 transform translate-x-full transition-transform duration-300 bg-amber-400 text-black comic-border p-3 rounded-xl flex items-center gap-3 shadow-xl max-w-xs">
+        <div id="toast-icon" class="text-2xl text-pink-600"><i class="fas fa-circle-check"></i></div>
+        <div>
+            <h4 id="toast-title" class="font-black text-xs uppercase">Awesome Match!</h4>
+            <p id="toast-desc" class="text-[11px] font-semibold text-slate-900 leading-tight">Inkjet printed the colorful high-res photo!</p>
+        </div>
+    </div>
+
+    <!-- Printed Document Output Modal -->
+    <div id="output-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-4 border-black comic-border max-w-lg w-full rounded-2xl p-4 sm:p-5 text-white flex flex-col items-center text-center relative shadow-2xl">
+            <div id="output-status-badge" class="px-3 py-1 rounded-xl text-xs font-black uppercase font-mono mb-2 border-2 border-black">
+                SUCCESSFUL PRINT
+            </div>
+            <h3 id="output-modal-title" class="text-base sm:text-lg font-black text-amber-400 mb-0.5">
+                High-Res Glossy Photo
+            </h3>
+            <p id="output-modal-subtitle" class="text-[11px] text-cyan-300 mb-3 font-mono">
+                Processed by Inkjet Printer
+            </p>
+
+            <!-- Visual Printed Output Tray Canvas / Container -->
+            <div id="output-tray-preview" class="w-full bg-slate-950 p-3 sm:p-4 rounded-xl border-2 border-slate-800 flex flex-col items-center justify-center mb-3 min-h-[220px] relative overflow-hidden">
+                <!-- Dynamically rendered realistic output card -->
+            </div>
+
+            <!-- Detailed result description -->
+            <p id="output-modal-desc" class="text-xs font-semibold text-slate-200 mb-4 leading-relaxed bg-slate-800/90 p-3 rounded-xl border border-slate-700 w-full">
+                Output description goes here.
+            </p>
+
+            <!-- Action Button -->
+            <button onclick="closeOutputModal()" class="w-full bg-amber-400 hover:bg-amber-500 text-black font-black py-2.5 rounded-xl border-2 border-black shadow-[3px_3px_0px_#000] active:translate-y-0.5 transition-all text-xs sm:text-sm">
+                Collect Output & Continue <i class="fas fa-arrow-right ml-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           SYNTHETIC AUDIO ENGINE (Web Audio API)
+           ========================================================================= */
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(500, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.setValueAtTime(140, now + 0.1);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'whir') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(600, now + 0.3);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                }
+            } catch (e) {}
+        }
+
+        /* =========================================================================
+           GLOBAL STATE & DATA DEFINITIONS
+           ========================================================================= */
+        const state = {
+            score: 0,
+            activeTab: 'dispatch',
+            draggedJobId: null,
+
+            // Dispatch Jobs Pool
+            jobs: [
+                { id: 'job1', title: 'High-Res Glossy Photo', type: 'photo', icon: 'fa-image', color: 'bg-pink-500', targetPrinter: 'inkjet', desc: 'Requires CMYK microscopic liquid ink droplets!' },
+                { id: 'job2', title: '500-Page School Report', type: 'text', icon: 'fa-file-lines', color: 'bg-cyan-500', targetPrinter: 'laser', desc: 'Fast, super sharp text using powdered toner & heat!' },
+                { id: 'job3', title: 'Supermarket Store Receipt', type: 'receipt', icon: 'fa-receipt', color: 'bg-amber-500', targetPrinter: 'thermal', desc: 'Instant printing without any ink ribbon using heat paper!' },
+                { id: 'job4', title: '3D Plastic Toy Dragon', type: '3dmodel', icon: 'fa-cube', color: 'bg-purple-500', targetPrinter: '3d', desc: 'Melts plastic PLA filament layer-by-layer!' },
+                { id: 'job5', title: 'Architect Blueprints Poster', type: 'blueprint', icon: 'fa-map', color: 'bg-blue-600', targetPrinter: 'plotter', desc: 'Uses continuous paper roll & wide format vector pens!' }
+            ],
+
+            printers: [
+                { id: 'inkjet', name: 'Inkjet Printer', icon: 'fa-spray-can', color: 'bg-pink-400', badge: 'CMYK Liquid', desc: 'Liquid Ink Drops' },
+                { id: 'laser', name: 'Laser Printer', icon: 'fa-bolt', color: 'bg-cyan-400', badge: 'Toner Powder', desc: 'Static & Heat Fuser' },
+                { id: 'thermal', name: 'Thermal Printer', icon: 'fa-fire', color: 'bg-amber-400', badge: 'Heat Paper', desc: 'No Ink Needed' },
+                { id: '3d', name: '3D Printer', icon: 'fa-cube', color: 'bg-purple-400', badge: 'PLA Plastic', desc: 'Layer Extruder' },
+                { id: 'plotter', name: 'Plotter', icon: 'fa-scroll', color: 'bg-blue-400', badge: 'Large Format', desc: 'Vector Pens Roll' }
+            ],
+
+            // Engine Visualizer State
+            selectedEngine: 'inkjet',
+            animating: false,
+            animTimer: 0,
+            animFrameId: null
+        };
+
+        /* =========================================================================
+           NAVIGATION & TAB SWITCHING
+           ========================================================================= */
+        function switchTab(tabId) {
+            playSound('click');
+            state.activeTab = tabId;
+
+            // Hide views
+            document.getElementById('view-dispatch').classList.add('hidden');
+            document.getElementById('view-inside').classList.add('hidden');
+
+            // Reset tab styling
+            ['dispatch', 'inside'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (btn) {
+                    btn.className = "px-3 sm:px-4 py-2 rounded-xl border-2 border-black font-extrabold text-xs sm:text-sm flex items-center gap-2 bg-slate-800 text-slate-300 shadow-[3px_3px_0px_#000] hover:scale-105 transition-all";
+                }
+            });
+
+            // Activate tab
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "px-3 sm:px-4 py-2 rounded-xl border-2 border-black font-extrabold text-xs sm:text-sm flex items-center gap-2 bg-pink-500 text-white shadow-[3px_3px_0px_#000] hover:scale-105 transition-all";
+            }
+
+            const activeView = document.getElementById(`view-${tabId}`);
+            if (activeView) {
+                activeView.classList.remove('hidden');
+                activeView.classList.add('grid');
+            }
+
+            if (tabId === 'inside') {
+                setTimeout(initEngineCanvas, 50);
+            }
+        }
+
+        /* =========================================================================
+           TAB 1: DRAG & DROP JOB DISPATCHER
+           ========================================================================= */
+        function renderDispatchBoard() {
+            const jobsContainer = document.getElementById('jobs-container');
+            const printersGrid = document.getElementById('printers-grid');
+
+            jobsContainer.innerHTML = '';
+            printersGrid.innerHTML = '';
+
+            // 1. Render Draggable Job Cards
+            state.jobs.forEach(job => {
+                const card = document.createElement('div');
+                card.id = job.id;
+                card.draggable = true;
+                card.className = `doc-card ${job.color} comic-border-sm p-2 sm:p-3 rounded-xl text-black flex flex-col justify-between items-center w-28 sm:w-36 flex-shrink-0 cursor-grab`;
+                
+                card.innerHTML = `
+                    <div class="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center text-base mb-1">
+                        <i class="fas ${job.icon}"></i>
+                    </div>
+                    <span class="font-black text-[11px] sm:text-xs text-center leading-tight mb-1">${job.title}</span>
+                    <span class="text-[9px] bg-white/80 font-bold px-1.5 py-0.5 rounded border border-black">${job.type.toUpperCase()}</span>
+                `;
+
+                // Drag Event Listeners
+                card.addEventListener('dragstart', (e) => {
+                    state.draggedJobId = job.id;
+                    card.classList.add('dragging');
+                    e.dataTransfer.setData('text/plain', job.id);
+                    playSound('click');
+                });
+
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('dragging');
+                });
+
+                // Touch drag support fallback for mobile/tablet
+                card.addEventListener('touchstart', handleTouchStart, {passive: false});
+                card.addEventListener('touchmove', handleTouchMove, {passive: false});
+                card.addEventListener('touchend', handleTouchEnd, {passive: false});
+
+                jobsContainer.appendChild(card);
+            });
+
+            // 2. Render Target Printer Bot Drop Zones
+            state.printers.forEach(bot => {
+                const zone = document.createElement('div');
+                zone.id = `bot-${bot.id}`;
+                zone.dataset.printer = bot.id;
+                zone.className = `printer-bot bg-slate-800 comic-border-sm p-2 rounded-xl flex flex-col justify-between items-center text-center relative overflow-hidden group`;
+
+                zone.innerHTML = `
+                    <div class="w-full flex justify-between items-center px-1">
+                        <span class="text-[9px] font-mono uppercase bg-black text-amber-300 px-1 rounded">${bot.badge}</span>
+                        <div class="flex gap-0.5">
+                            <div class="googly-eye"><div class="pupil"></div></div>
+                            <div class="googly-eye"><div class="pupil"></div></div>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${bot.color} border-2 border-black flex items-center justify-center text-black text-xl sm:text-2xl my-1 group-hover:scale-110 transition-transform">
+                        <i class="fas ${bot.icon}"></i>
+                    </div>
+                    <span class="font-black text-xs text-white">${bot.name}</span>
+                    <span class="text-[10px] text-slate-400 font-bold">${bot.desc}</span>
+                `;
+
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drag-over');
+                });
+
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const jobId = e.dataTransfer.getData('text/plain') || state.draggedJobId;
+                    processJobMatch(jobId, bot.id);
+                });
+
+                printersGrid.appendChild(zone);
+            });
+        }
+
+        // Mobile Touch Handlers
+        let activeTouchElement = null;
+        function handleTouchStart(e) {
+            activeTouchElement = e.currentTarget;
+            state.draggedJobId = activeTouchElement.id;
+            activeTouchElement.classList.add('dragging');
+        }
+
+        function handleTouchMove(e) {
+            if (!activeTouchElement) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            activeTouchElement.style.position = 'fixed';
+            activeTouchElement.style.left = `${touch.clientX - 50}px`;
+            activeTouchElement.style.top = `${touch.clientY - 50}px`;
+        }
+
+        function handleTouchEnd(e) {
+            if (!activeTouchElement) return;
+            const touch = e.changedTouches[0];
+            activeTouchElement.style.position = '';
+            activeTouchElement.style.left = '';
+            activeTouchElement.style.top = '';
+            activeTouchElement.classList.remove('dragging');
+
+            const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (dropTarget) {
+                const printerBot = dropTarget.closest('.printer-bot');
+                if (printerBot) {
+                    processJobMatch(state.draggedJobId, printerBot.dataset.printer);
+                }
+            }
+            activeTouchElement = null;
+        }
+
+        let pendingMatchResult = null;
+
+        function processJobMatch(jobId, printerId) {
+            const job = state.jobs.find(j => j.id === jobId);
+            const printer = state.printers.find(p => p.id === printerId);
+            if (!job || !printer) return;
+
+            const isCorrect = (job.targetPrinter === printerId);
+            pendingMatchResult = { job, printer, isCorrect };
+
+            showOutputModal(job, printer, isCorrect);
+        }
+
+        function getRealisticOutputHTML(job, printer, isCorrect) {
+            const jId = job.id;
+            const pId = printer.id;
+
+            if (jId === 'job1') { // Glossy Photo
+                if (pId === 'inkjet') {
+                    return `
+                    <div class="relative w-full max-w-[280px] bg-white rounded-lg p-2.5 shadow-2xl comic-border-sm text-slate-900 flex flex-col items-center">
+                        <div class="w-full bg-slate-100 rounded p-1 mb-2 border border-slate-200 flex justify-between items-center text-[9px] font-mono font-bold text-slate-600">
+                            <span><i class="fas fa-camera text-pink-500"></i> HIGH-GLOSS PHOTO PAPER</span>
+                            <span class="text-emerald-600 font-extrabold">CMYK 4800 DPI</span>
+                        </div>
+                        <div class="w-full h-32 rounded border border-slate-300 relative overflow-hidden bg-gradient-to-b from-sky-400 via-indigo-400 to-amber-300 flex flex-col justify-end p-2">
+                            <div class="absolute top-2 right-3 w-7 h-7 rounded-full bg-yellow-300 shadow-[0_0_12px_#fde047]"></div>
+                            <svg class="absolute bottom-0 inset-x-0 w-full h-16" viewBox="0 0 100 40" preserveAspectRatio="none">
+                                <polygon points="0,40 25,10 50,40" fill="#312e81"/>
+                                <polygon points="30,40 65,5 100,40" fill="#1e1b4b"/>
+                            </svg>
+                            <div class="relative z-10 text-[10px] font-black text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+                                Vibrant Inkjet Glossy Photo
+                            </div>
+                        </div>
+                    </div>`;
+                } else {
+                    return `
+                    <div class="relative w-full max-w-[260px] bg-amber-50 rounded-lg p-2.5 shadow-2xl comic-border-sm text-slate-900 flex flex-col items-center border-amber-500">
+                        <div class="text-[10px] font-bold text-amber-800 mb-2">❌ Incompatible Photo Print</div>
+                        <div class="w-full h-28 bg-slate-200 rounded border border-amber-300 flex items-center justify-center text-center text-xs font-bold text-slate-600 p-2">
+                            ${printer.name} cannot produce photo-quality liquid ink gradients!
+                        </div>
+                    </div>`;
+                }
+            }
+
+            if (jId === 'job2') { // 500-Page Report
+                if (pId === 'laser') {
+                    return `
+                    <div class="relative w-full max-w-[260px] bg-white text-slate-900 p-3 rounded shadow-2xl comic-border-sm flex flex-col items-center">
+                        <div class="w-full border-b-2 border-slate-900 pb-1 mb-1.5 flex justify-between items-center text-[9px] font-mono font-bold">
+                            <span>📄 SCHOOL SCIENCE REPORT</span>
+                            <span class="bg-cyan-100 text-cyan-800 px-1 rounded">FAST 500 PAGES</span>
+                        </div>
+                        <div class="w-full space-y-1.5 text-[8px] font-mono text-slate-600 bg-slate-50 p-2 rounded border border-slate-200">
+                            1. Introduction to Electrophotography<br>
+                            Fused toner powder creates ultra-crisp black text instantly...
+                        </div>
+                        <div class="w-full text-center mt-2 text-[9px] font-black text-emerald-700 bg-emerald-50 py-0.5 rounded border border-emerald-300">
+                            ✨ Crystal-clear 1200 DPI text printed in seconds!
+                        </div>
+                    </div>`;
+                } else {
+                    return `
+                    <div class="relative w-full max-w-[260px] bg-amber-50 text-slate-900 p-3 rounded comic-border-sm flex flex-col items-center">
+                        <div class="text-[10px] font-bold text-red-700 mb-1">❌ Very Slow / Impractical</div>
+                        <div class="w-full h-24 bg-white p-2 rounded border border-amber-300 text-[9px] font-mono text-slate-600 flex items-center justify-center text-center">
+                            ${printer.name} is not suitable for high-speed 500-page document printing!
+                        </div>
+                    </div>`;
+                }
+            }
+
+            if (jId === 'job3') { // Store Receipt
+                if (pId === 'thermal') {
+                    return `
+                    <div class="relative w-full max-w-[220px] bg-slate-50 text-slate-900 p-3 shadow-2xl comic-border-sm flex flex-col items-center font-mono">
+                        <div class="w-full text-[8px] text-slate-400 font-bold text-center border-b border-slate-300 pb-1 mb-1">
+                            RECEIPT ROLL
+                        </div>
+                        <div class="w-full bg-white p-2 rounded border border-slate-200 space-y-1 text-[8.5px]">
+                            <div class="text-center font-black text-[10px]">🛒 ICT SUPERMART</div>
+                            <div class="flex justify-between"><span>USB Drive</span><span>$12.50</span></div>
+                            <div class="flex justify-between"><span>Thermal Paper</span><span>$4.00</span></div>
+                            <div class="flex justify-between font-bold border-t pt-1"><span>TOTAL:</span><span>$16.50</span></div>
+                        </div>
+                        <div class="w-full text-center mt-1 text-[9px] font-black text-emerald-700 bg-emerald-100 p-0.5 rounded">
+                            ✨ Zero ink needed! Chemical heat paper activated!
+                        </div>
+                    </div>`;
+                } else if (pId === 'laser') {
+                    return `
+                    <div class="relative w-full max-w-[220px] bg-slate-950 text-white p-3 rounded comic-border-sm flex flex-col items-center border-red-500">
+                        <div class="text-[9px] font-black text-red-400 mb-1">🔥 SCORCHED PAPER!</div>
+                        <div class="w-full h-24 bg-black rounded p-2 text-center text-[9px] text-red-300 flex items-center justify-center">
+                            Laser fuser heat (~200°C) turned thermal paper completely black!
+                        </div>
+                    </div>`;
+                } else {
+                    return `
+                    <div class="relative w-full max-w-[220px] bg-amber-50 text-slate-900 p-3 rounded comic-border-sm flex flex-col items-center">
+                        <div class="text-[9px] font-bold text-amber-900 mb-1">❌ Incompatible Printer</div>
+                        <div class="text-[9px] text-slate-600 text-center">Receipts require instant thermal rolls without ink cartridges.</div>
+                    </div>`;
+                }
+            }
+
+            if (jId === 'job4') { // 3D Toy Dragon
+                if (pId === '3d') {
+                    return `
+                    <div class="relative w-full max-w-[260px] bg-slate-900 text-white p-3 rounded-xl border-2 border-purple-500 flex flex-col items-center">
+                        <div class="w-full text-[9px] font-mono text-purple-300 font-bold mb-1">🐲 SOLID 3D PLASTIC MODEL</div>
+                        <div class="w-full h-28 bg-slate-950 rounded border border-purple-400/50 flex items-center justify-center">
+                            <i class="fas fa-dragon text-5xl text-purple-400 drop-shadow-[0_0_10px_#c084fc]"></i>
+                        </div>
+                        <div class="w-full text-center mt-2 text-[9px] font-black text-purple-300 bg-purple-950 p-1 rounded">
+                            ✨ Real physical 3D plastic figurine built layer-by-layer!
+                        </div>
+                    </div>`;
+                } else {
+                    return `
+                    <div class="relative w-full max-w-[260px] bg-white text-slate-900 p-3 rounded comic-border-sm flex flex-col items-center">
+                        <div class="text-[10px] font-bold text-red-600 mb-1">❌ Flat Paper Print Only</div>
+                        <div class="w-full h-24 bg-slate-100 rounded border border-slate-300 flex items-center justify-center text-center text-[9px] font-mono text-slate-600 p-2">
+                            ${printer.name} printed a flat picture on paper! No 3D object was built!
+                        </div>
+                    </div>`;
+                }
+            }
+
+            if (jId === 'job5') { // Blueprint Poster
+                if (pId === 'plotter') {
+                    return `
+                    <div class="relative w-full max-w-[280px] bg-blue-950 text-white p-3 rounded-lg border-2 border-blue-400 flex flex-col items-center">
+                        <div class="w-full text-[9px] font-mono text-cyan-300 font-bold mb-1">📐 ARCHITECTURAL BLUEPRINT</div>
+                        <div class="w-full h-28 bg-blue-900 rounded border border-blue-400 p-2 relative overflow-hidden">
+                            <svg viewBox="0 0 100 50" class="w-full h-full stroke-white fill-none stroke-1">
+                                <rect x="5" y="5" width="90" height="40" stroke-width="1.5" />
+                                <line x1="35" y1="5" x2="35" y2="45" />
+                                <text x="10" y="25" fill="#ffffff" font-size="5" font-family="monospace">LAB 101</text>
+                            </svg>
+                        </div>
+                        <div class="w-full text-center mt-2 text-[9px] font-black text-cyan-300 bg-blue-900 p-1 rounded">
+                            ✨ Smooth vector pen lines drawn across wide continuous paper roll!
+                        </div>
+                    </div>`;
+                } else {
+                    return `
+                    <div class="relative w-full max-w-[260px] bg-slate-900 text-white p-3 rounded comic-border-sm flex flex-col items-center">
+                        <div class="text-[10px] font-bold text-amber-400 mb-1">❌ Paper Format Too Small</div>
+                        <div class="text-[9px] text-slate-300 text-center">Standard office paper cannot fit wide architectural blueprints.</div>
+                    </div>`;
+                }
+            }
+
+            return `<div class="p-3 text-xs">Print preview loaded.</div>`;
+        }
+
+        function showOutputModal(job, printer, isCorrect) {
+            const modal = document.getElementById('output-modal');
+            const badge = document.getElementById('output-status-badge');
+            const title = document.getElementById('output-modal-title');
+            const subtitle = document.getElementById('output-modal-subtitle');
+            const tray = document.getElementById('output-tray-preview');
+            const desc = document.getElementById('output-modal-desc');
+
+            title.innerText = job.title;
+            subtitle.innerText = `Processed by ${printer.name}`;
+            tray.innerHTML = getRealisticOutputHTML(job, printer, isCorrect);
+
+            if (isCorrect) {
+                playSound('success');
+                badge.className = "px-3 py-1 rounded-xl text-xs font-black uppercase font-mono mb-2 border-2 border-black bg-emerald-400 text-black";
+                badge.innerText = "SUCCESSFUL PRINT!";
+                desc.innerHTML = `✨ <strong>Success!</strong> The <strong>${printer.name}</strong> is the ideal printer for <strong>${job.title}</strong>! ${job.desc}`;
+            } else {
+                playSound('error');
+                badge.className = "px-3 py-1 rounded-xl text-xs font-black uppercase font-mono mb-2 border-2 border-black bg-red-500 text-white";
+                badge.innerText = "PRINT ERROR / MISMATCH!";
+                desc.innerHTML = `⚠️ <strong>Mismatch Result:</strong> ${printer.name} failed to handle <strong>${job.title}</strong> correctly. <br><span class="text-amber-300 text-[11px]">Required Printer: ${job.targetPrinter.toUpperCase()} PRINTER</span>`;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeOutputModal() {
+            playSound('click');
+            document.getElementById('output-modal').classList.add('hidden');
+
+            if (pendingMatchResult) {
+                const { job, isCorrect, printer } = pendingMatchResult;
+                if (isCorrect) {
+                    state.score += 100;
+                    document.getElementById('score-val').innerText = state.score;
+                    state.jobs = state.jobs.filter(j => j.id !== job.id);
+                    renderDispatchBoard();
+
+                    showToast("🎯 Perfect Match!", `${job.title} processed by ${printer.name}! (+100 pts)`, "text-emerald-500");
+
+                    if (state.jobs.length === 0) {
+                        setTimeout(() => {
+                            showToast("🎉 Queue Cleared!", "All jobs completed! Reloading new queue...", "text-amber-500");
+                            resetDispatchJobs();
+                        }, 800);
+                    }
+                } else {
+                    showToast("❌ Print Failed!", `${job.title} returned to queue. Try another printer!`, "text-red-500");
+                }
+                pendingMatchResult = null;
+            }
+        }
+
+        function resetDispatchJobs() {
+            state.jobs = [
+                { id: 'job1', title: 'High-Res Glossy Photo', type: 'photo', icon: 'fa-image', color: 'bg-pink-500', targetPrinter: 'inkjet', desc: 'Requires CMYK microscopic liquid ink droplets!' },
+                { id: 'job2', title: '500-Page School Report', type: 'text', icon: 'fa-file-lines', color: 'bg-cyan-500', targetPrinter: 'laser', desc: 'Fast, super sharp text using powdered toner & heat!' },
+                { id: 'job3', title: 'Supermarket Store Receipt', type: 'receipt', icon: 'fa-receipt', color: 'bg-amber-500', targetPrinter: 'thermal', desc: 'Instant printing without any ink ribbon using heat paper!' },
+                { id: 'job4', title: '3D Plastic Toy Dragon', type: '3dmodel', icon: 'fa-cube', color: 'bg-purple-500', targetPrinter: '3d', desc: 'Melts plastic PLA filament layer-by-layer!' },
+                { id: 'job5', title: 'Architect Blueprints Poster', type: 'blueprint', icon: 'fa-map', color: 'bg-blue-600', targetPrinter: 'plotter', desc: 'Uses continuous paper roll & wide format vector pens!' }
+            ];
+            renderDispatchBoard();
+        }
+
+        function showToast(title, desc, colorClass = "text-pink-600") {
+            const toast = document.getElementById('toast-banner');
+            const toastTitle = document.getElementById('toast-title');
+            const toastDesc = document.getElementById('toast-desc');
+            const toastIcon = document.getElementById('toast-icon');
+
+            if (toast && toastTitle && toastDesc) {
+                toastTitle.innerText = title;
+                toastDesc.innerText = desc;
+                toastIcon.className = `text-2xl ${colorClass}`;
+                toast.classList.remove('translate-x-full');
+                setTimeout(() => {
+                    toast.classList.add('translate-x-full');
+                }, 3000);
+            }
+        }
+
+        /* =========================================================================
+           TAB 2: INSIDE ENGINE INTERACTIVE VISUALIZER (ALL 5 ENGINES ANIMATED)
+           ========================================================================= */
+        const engineDetails = {
+            inkjet: {
+                title: "Inkjet Engine Simulation",
+                dpi: "4800 x 1200 DPI",
+                info: "Micro-nozzles squirt microscopic CMYK (Cyan, Magenta, Yellow, Black) liquid ink droplets onto paper as the motor carriage sweeps across."
+            },
+            laser: {
+                title: "Laser Printer Engine Simulation",
+                dpi: "1200 x 1200 DPI",
+                info: "1. Laser creates glowing latent electrostatic charges on OPC drum. 2. Black toner powder sticks to charges. 3. Transferred onto paper as powdery/semi-transparent text before 200°C fuser melts it solid!"
+            },
+            thermal: {
+                title: "Thermal Printer Engine Simulation",
+                dpi: "203 DPI",
+                info: "A thermal printhead array selectively heats chemically-coated paper. As paper passes under hot pins, dark black words emerge instantly on the right without any ink!"
+            },
+            '3d': {
+                title: "3D Printer (FDM) Simulation",
+                dpi: "0.1mm Layer Height",
+                info: "Plastic PLA filament is pushed through a 210°C heated hot-end nozzle. The X/Y/Z carriage extrudes melted plastic layer upon layer to build solid 3D models."
+            },
+            plotter: {
+                title: "Wide-Format Vector Plotter Simulation",
+                dpi: "Vector Continuous Roll",
+                info: "Plotters use motorized X-carriages and Y-gantries to move physical ink pens. The pen lowers (PEN DOWN) to draw continuous, non-pixelated architectural blueprint lines."
+            }
+        };
+
+        function selectEngine(type) {
+            playSound('click');
+            state.selectedEngine = type;
+
+            ['inkjet', 'laser', 'thermal', '3d', 'plotter'].forEach(e => {
+                const btn = document.getElementById(`eng-btn-${e}`);
+                if (btn) {
+                    btn.className = (e === type)
+                        ? "w-full text-left p-2.5 rounded-xl border-2 border-black bg-amber-400 text-black font-bold text-xs flex items-center justify-between shadow-[3px_3px_0px_#000] hover:scale-[1.02] transition-all"
+                        : "w-full text-left p-2.5 rounded-xl border-2 border-black bg-slate-800 text-white font-bold text-xs flex items-center justify-between shadow-[3px_3px_0px_#000] hover:scale-[1.02] transition-all";
+                }
+            });
+
+            const info = engineDetails[type];
+            document.getElementById('engine-title').innerHTML = `<i class="fas fa-gear text-amber-400 animate-spin"></i> ${info.title}`;
+            document.getElementById('engine-info-text').innerText = info.info;
+            document.getElementById('engine-dpi-val').innerText = info.dpi;
+
+            state.animTimer = 0;
+            if (!state.animating) {
+                toggleEngineAnimation(); // Auto start simulation
+            }
+        }
+
+        function toggleEngineAnimation() {
+            state.animating = !state.animating;
+            const btnText = document.getElementById('engine-btn-text');
+            const btnIcon = document.getElementById('engine-btn-icon');
+            const badge = document.getElementById('engine-step-badge');
+
+            if (state.animating) {
+                playSound('whir');
+                btnText.innerText = "Pause Simulation";
+                btnIcon.className = "fas fa-pause";
+                badge.innerText = "ACTIVE CYCLE";
+                badge.className = "bg-emerald-500 text-black font-mono px-2 py-0.5 rounded text-[11px] font-black animate-pulse";
+                startAnimLoop();
+            } else {
+                btnText.innerText = "Resume Simulation";
+                btnIcon.className = "fas fa-play";
+                badge.innerText = "PAUSED";
+                badge.className = "bg-amber-400 text-black font-mono px-2 py-0.5 rounded text-[11px] font-black";
+                if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+            }
+        }
+
+        function resetEngineAnimation() {
+            playSound('click');
+            state.animTimer = 0;
+            drawEngineFrame();
+        }
+
+        function initEngineCanvas() {
+            const canvas = document.getElementById('engine-canvas');
+            if (!canvas) return;
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+
+            if (!state.animating) {
+                toggleEngineAnimation();
+            }
+        }
+
+        function startAnimLoop() {
+            if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+
+            function loop() {
+                if (state.animating) {
+                    state.animTimer += 0.03;
+                    drawEngineFrame();
+                    state.animFrameId = requestAnimationFrame(loop);
+                }
+            }
+            state.animFrameId = requestAnimationFrame(loop);
+        }
+
+        function drawEngineFrame() {
+            const canvas = document.getElementById('engine-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const t = state.animTimer;
+            const e = state.selectedEngine;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Background Grid Lines
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < w; x += 30) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += 30) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            const desc = document.getElementById('engine-step-desc');
+
+            // -----------------------------------------------------------------
+            // 1. INKJET PRINTER ANIMATION (ENHANCED: Belt Drive, Encoder, Progressive Printing)
+            // -----------------------------------------------------------------
+            if (e === 'inkjet') {
+                desc.innerText = "Printhead sweeps horizontally along encoder rail while CMYK micro-nozzles fire drops, progressively printing row-by-row as paper feeds!";
+
+                const marginX = w * 0.18;
+                const minX = marginX + 30;
+                const maxX = w - marginX - 30;
+                const railY = h * 0.42;
+
+                // Motion Cycle: Left-to-Right pass, Pause & Step, Right-to-Left pass, Pause & Step
+                const cycleTime = 3.6; // seconds per full L-R-L cycle
+                const localT = t % cycleTime;
+                
+                let headX = minX;
+                let isSpraying = false;
+                let passDirection = "RIGHT ➔";
+
+                if (localT < 1.5) {
+                    // Pass 1: Moving Right with smooth easing
+                    const p = localT / 1.5;
+                    const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+                    headX = minX + (maxX - minX) * eased;
+                    isSpraying = true;
+                    passDirection = "SWEEPING RIGHT ➔";
+                } else if (localT < 1.8) {
+                    // Pause at right end & Paper stepper motor feeds paper
+                    headX = maxX;
+                    isSpraying = false;
+                    passDirection = "📄 PAPER FEED STEP";
+                } else if (localT < 3.3) {
+                    // Pass 2: Moving Left
+                    const p = (localT - 1.8) / 1.5;
+                    const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+                    headX = maxX - (maxX - minX) * eased;
+                    isSpraying = true;
+                    passDirection = "⬅ SWEEPING LEFT";
+                } else {
+                    // Pause at left end & Paper stepper motor feeds paper
+                    headX = minX;
+                    isSpraying = false;
+                    passDirection = "📄 PAPER FEED STEP";
+                }
+
+                // Overall paper print height progress based on total time
+                const paperWidth = w * 0.56;
+                const paperHeight = h * 0.72;
+                const paperX = (w - paperWidth) / 2;
+                const paperY = h * 0.14;
+
+                // 1. PAPER SHEET (Fed through rollers)
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+                ctx.shadowBlur = 12;
+                ctx.fillRect(paperX, paperY, paperWidth, paperHeight);
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(paperX, paperY, paperWidth, paperHeight);
+
+                // 2. PROGRESSIVE PRINTED IMAGE (Revealed band-by-band as time advances)
+                const printProgressHeight = Math.min(paperHeight - 40, ((t * 22) % (paperHeight - 20)));
+                const currentPrintedY = paperY + 20;
+
+                ctx.save();
+                // Clip to already printed band area
+                ctx.beginPath();
+                ctx.rect(paperX + 15, currentPrintedY, paperWidth - 30, printProgressHeight);
+                ctx.clip();
+
+                // Draw rich photo sample being printed on paper
+                const photoGrad = ctx.createLinearGradient(paperX, currentPrintedY, paperX + paperWidth, currentPrintedY + paperHeight);
+                photoGrad.addColorStop(0, '#38bdf8');
+                photoGrad.addColorStop(0.5, '#ec4899');
+                photoGrad.addColorStop(1, '#facc15');
+                ctx.fillStyle = photoGrad;
+                ctx.fillRect(paperX + 15, currentPrintedY, paperWidth - 30, paperHeight - 40);
+
+                // Photo Details (Sun & Mountain Graphic)
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(paperX + paperWidth * 0.7, currentPrintedY + 40, 24, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#1e1b4b';
+                ctx.beginPath();
+                ctx.moveTo(paperX + 20, currentPrintedY + 110);
+                ctx.lineTo(paperX + paperWidth * 0.4, currentPrintedY + 50);
+                ctx.lineTo(paperX + paperWidth * 0.65, currentPrintedY + 110);
+                ctx.closePath();
+                ctx.fill();
+
+                // CMYK Alignment Test Grid Lines
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.lineWidth = 1;
+                for (let ly = currentPrintedY; ly < currentPrintedY + paperHeight; ly += 16) {
+                    ctx.beginPath(); ctx.moveTo(paperX + 15, ly); ctx.lineTo(paperX + paperWidth - 15, ly); ctx.stroke();
+                }
+                ctx.restore();
+
+                // Active Spray Line Overlay (High-res dot band under head)
+                const activeLineY = currentPrintedY + printProgressHeight - 4;
+                if (activeLineY > paperY && activeLineY < paperY + paperHeight - 10) {
+                    ctx.fillStyle = 'rgba(236, 72, 153, 0.4)';
+                    ctx.fillRect(paperX + 15, activeLineY - 2, paperWidth - 30, 6);
+                }
+
+                // 3. PAPER FEED ROLLERS & STEPPER GEARS
+                ctx.fillStyle = '#1e293b';
+                for (let rx = paperX + 20; rx < paperX + paperWidth - 10; rx += 45) {
+                    ctx.fillRect(rx, railY - 28, 22, 8);
+                    ctx.fillRect(rx, railY + 32, 22, 8);
+                }
+
+                // 4. TIMING BELT & ENCODER STRIP
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(marginX, railY - 14); ctx.lineTo(w - marginX, railY - 14); ctx.stroke();
+
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 1;
+                for (let ex = marginX; ex < w - marginX; ex += 4) {
+                    ctx.beginPath(); ctx.moveTo(ex, railY - 16); ctx.lineTo(ex, railY - 12); ctx.stroke();
+                }
+
+                // Rubber Timing Belt Loop
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(marginX, railY - 4); ctx.lineTo(w - marginX, railY - 4); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(marginX, railY + 12); ctx.lineTo(w - marginX, railY + 12); ctx.stroke();
+
+                // Motor Pulleys on Left/Right Ends
+                const spin = t * 10;
+                [marginX, w - marginX].forEach(px => {
+                    ctx.save();
+                    ctx.translate(px, railY + 4);
+                    ctx.rotate(spin);
+                    ctx.fillStyle = '#0284c7';
+                    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(-2, -8, 4, 16);
+                    ctx.restore();
+                });
+
+                // Steel Guide Rail
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(marginX - 10, railY, w - marginX * 2 + 20, 8);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(marginX - 10, railY, w - marginX * 2 + 20, 8);
+
+                // Flexible Ink Supply Ribbon Cable
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(marginX, railY - 22);
+                ctx.quadraticCurveTo((headX + marginX) / 2, railY - 35, headX - 20, railY - 12);
+                ctx.stroke();
+
+                // 5. CMYK MICROSCOPIC SPRAY JETS
+                const CMYK = [
+                    { color: '#06b6d4', label: 'C' },
+                    { color: '#ec4899', label: 'M' },
+                    { color: '#facc15', label: 'Y' },
+                    { color: '#000000', label: 'K' }
+                ];
+
+                if (isSpraying) {
+                    CMYK.forEach((ink, idx) => {
+                        const nozzleX = headX - 22 + idx * 14;
+                        ctx.fillStyle = ink.color;
+
+                        for (let d = 0; d < 6; d++) {
+                            const dropY = railY + 22 + ((t * 120 + d * 7 + idx * 3) % 24);
+                            const spraySpread = (Math.random() - 0.5) * 3;
+                            ctx.beginPath();
+                            ctx.arc(nozzleX + spraySpread, dropY, 1.8, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    });
+                }
+
+                // 6. MOVING PRINTHEAD CARRIAGE BOX
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 3;
+                ctx.fillRect(headX - 32, railY - 24, 64, 46);
+                ctx.strokeRect(headX - 32, railY - 24, 64, 46);
+
+                // CMYK Cartridges mounted in carriage
+                CMYK.forEach((ink, idx) => {
+                    const cx = headX - 26 + idx * 13;
+                    ctx.fillStyle = ink.color;
+                    ctx.fillRect(cx, railY - 20, 10, 22);
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(cx, railY - 20, 10, 22);
+
+                    ctx.fillStyle = (ink.color === '#facc15' || ink.color === '#06b6d4') ? '#000000' : '#ffffff';
+                    ctx.font = 'bold 7px JetBrains Mono';
+                    ctx.fillText(ink.label, cx + 2.5, railY - 8);
+                });
+
+                // Nozzle Plate
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(headX - 28, railY + 22, 56, 5);
+
+                // 7. STATUS OVERLAY
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.fillRect(paperX + 8, paperY + 8, 190, 22);
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(paperX + 8, paperY + 8, 190, 22);
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = 'bold 8.5px JetBrains Mono';
+                ctx.fillText(`HEAD: ${passDirection}`, paperX + 12, paperY + 22);
+            }
+
+            // -----------------------------------------------------------------
+            // 2. LASER PRINTER ANIMATION (ENHANCED: Latent image -> Transferred toner -> Fused)
+            // -----------------------------------------------------------------
+            else if (e === 'laser') {
+                desc.innerText = "1. Laser creates latent static charge → 2. Toner sticks to drum → 3. Transferred onto paper as powdery text → 4. 200°C Fuser melts it solid!";
+
+                // Paper Tray
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(w * 0.02, h * 0.55, w * 0.16, h * 0.35);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 9px JetBrains Mono';
+                ctx.fillText('PAPER TRAY', w * 0.03, h * 0.86);
+
+                const paperProgress = (t * 40) % (w * 0.72);
+                const paperX = w * 0.08 + paperProgress;
+                const paperY = h * 0.60;
+                const paperW = 120;
+                const paperH = 65;
+
+                // Paper Sheet
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.fillRect(paperX, paperY, paperW, paperH);
+                ctx.strokeRect(paperX, paperY, paperW, paperH);
+
+                // Laser Diode Box
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(w * 0.32, h * 0.04, 85, 26);
+                ctx.strokeStyle = '#000000';
+                ctx.strokeRect(w * 0.32, h * 0.04, 85, 26);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 9px JetBrains Mono';
+                ctx.fillText('1. LASER BEAM', w * 0.33, h * 0.11);
+
+                // Laser Beam
+                const laserTargetX = w * 0.44 + Math.sin(t * 8) * 12;
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(w * 0.40, h * 0.13);
+                ctx.lineTo(laserTargetX, h * 0.30);
+                ctx.stroke();
+
+                // OPC Drum Cylinder
+                const drumCenterX = w * 0.44;
+                const drumCenterY = h * 0.42;
+                const drumRadius = 42;
+
+                ctx.save();
+                ctx.translate(drumCenterX, drumCenterY);
+                ctx.rotate(t * 2);
+
+                ctx.fillStyle = '#10b981';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, drumRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Drum Surface Labels showing Latent Charge + Powdered Toner
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 2) {
+                    ctx.save();
+                    ctx.rotate(a);
+                    // Glowing latent electro-static charge (+ + +)
+                    ctx.fillStyle = '#a5f3fc';
+                    ctx.font = 'bold 9px JetBrains Mono';
+                    ctx.fillText('+++ CHARGE +++', -36, -8);
+                    
+                    // Powdered toner adhering to drum
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillText('░░ TONER ░░', -32, 6);
+                    ctx.restore();
+                }
+                ctx.restore();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 9px Fredoka';
+                ctx.fillText('2. OPC DRUM (CHARGE & TONER)', drumCenterX - 65, drumCenterY - 48);
+
+                // Toner Hopper
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(w * 0.21, h * 0.24, 60, 38);
+                ctx.strokeStyle = '#facc15';
+                ctx.strokeRect(w * 0.21, h * 0.24, 60, 38);
+                ctx.fillStyle = '#facc15';
+                ctx.font = 'bold 9px JetBrains Mono';
+                ctx.fillText('TONER', w * 0.23, h * 0.34);
+
+                // Fuser Rollers
+                const fuserX = w * 0.70;
+                const glow = Math.abs(Math.sin(t * 6));
+                ctx.fillStyle = `rgba(239, 68, 68, ${0.7 + glow * 0.3})`;
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath(); ctx.arc(fuserX, paperY - 12, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.arc(fuserX, paperY + paperH + 12, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = '#ef4444';
+                ctx.font = 'bold 9px JetBrains Mono';
+                ctx.fillText('4. 200°C HEAT FUSER', fuserX - 52, paperY - 38);
+
+                // TEXT STAGES ON PAPER:
+                // Stage A: Before Drum -> Blank paper
+                // Stage B: Between Drum & Fuser -> Translucent / Powdery Unfused Toner ("Transparency Word")
+                // Stage C: After Fuser -> Solid, crisp opaque black fused text!
+                if (paperX + paperW > drumCenterX - 10) {
+                    const textX = paperX + 12;
+                    const textY = paperY + 28;
+
+                    if (paperX < fuserX - 25) {
+                        // UNFUSED TONER (Translucent / Powdered appearance)
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(30, 41, 59, 0.45)'; // Semi-transparent powdery gray
+                        ctx.font = 'bold 9px JetBrains Mono';
+                        ctx.fillText('░ SCIENCE REPORT ░', textX, textY);
+                        ctx.fillRect(textX, textY + 5, 75, 10);
+                        
+                        ctx.fillStyle = '#0284c7';
+                        ctx.font = 'bold 8px JetBrains Mono';
+                        ctx.fillText('3. UNFUSED TONER (POWDERY)', textX, textY + 28);
+                        ctx.restore();
+                    } else {
+                        // FUSED TONER (Solid black, melted permanently onto paper)
+                        ctx.save();
+                        ctx.fillStyle = '#000000'; // 100% Solid Opaque
+                        ctx.font = 'bold 9px JetBrains Mono';
+                        ctx.fillText('█ SCIENCE REPORT █', textX, textY);
+                        ctx.fillRect(textX, textY + 5, 75, 10);
+
+                        ctx.fillStyle = '#10b981';
+                        ctx.font = 'bold 8px JetBrains Mono';
+                        ctx.fillText('✓ MELTED & FUSED SOLID!', textX, textY + 28);
+                        ctx.restore();
+                    }
+                }
+
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(w * 0.82, h * 0.58, w * 0.16, h * 0.32);
+                ctx.fillStyle = '#a5f3fc';
+                ctx.font = 'bold 9px JetBrains Mono';
+                ctx.fillText('OUTPUT TRAY', w * 0.83, h * 0.86);
+            }
+
+            // -----------------------------------------------------------------
+            // 3. THERMAL PRINTER ANIMATION (ENHANCED: Visible print emerging past pins)
+            // -----------------------------------------------------------------
+            else if (e === 'thermal') {
+                desc.innerText = "Paper feeds rightward from roll under hot thermal pins. As paper passes the pins, heat triggers a chemical reaction revealing dark text!";
+
+                // Paper Roll Source with rotation animation
+                const rollX = w * 0.16;
+                const rollY = h * 0.48;
+                const rollRadius = 35;
+
+                ctx.save();
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(rollX - 45, rollY - 45, 90, 90);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(rollX - 45, rollY - 45, 90, 90);
+
+                // Rotating Paper Roll
+                ctx.save();
+                ctx.translate(rollX, rollY);
+                ctx.rotate(t * 2);
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(0, 0, rollRadius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                
+                // Roll core lines to show rotation
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(-rollRadius + 5, 0); ctx.lineTo(rollRadius - 5, 0); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, -rollRadius + 5); ctx.lineTo(0, rollRadius - 5); ctx.stroke();
+                
+                ctx.fillStyle = '#475569';
+                ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+
+                ctx.fillStyle = '#facc15';
+                ctx.font = 'bold 9px Fredoka';
+                ctx.fillText('1. THERMAL ROLL (ROTATING)', rollX - 54, rollY - 52);
+                ctx.restore();
+
+                // Paper Strip scrolling rightwards
+                const paperY = rollY - 22;
+                const paperH = 75;
+                const paperLeft = rollX + 25;
+                const paperRight = w * 0.94;
+                const headX = w * 0.42;
+
+                // Paper feeds dynamically with time
+                const scrollSpeed = 35; // px per sec
+                const paperScroll = (t * scrollSpeed);
+
+                // Base Paper Feed Background Sheet
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.fillRect(paperLeft, paperY, paperRight - paperLeft, paperH);
+                ctx.strokeRect(paperLeft, paperY, paperRight - paperLeft, paperH);
+
+                // Paper edge teeth / tear line at output end
+                ctx.fillStyle = '#cbd5e1';
+                for (let ty = paperY; ty < paperY + paperH; ty += 8) {
+                    ctx.beginPath();
+                    ctx.moveTo(paperRight, ty);
+                    ctx.lineTo(paperRight + 6, ty + 4);
+                    ctx.lineTo(paperRight, ty + 8);
+                    ctx.fill();
+                }
+
+                // Grid/Feed marks on blank paper (moving right)
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                const feedMarkOffset = paperScroll % 20;
+                for (let fx = paperLeft + feedMarkOffset; fx < paperRight; fx += 20) {
+                    ctx.beginPath(); ctx.moveTo(fx, paperY); ctx.lineTo(fx, paperY + 6); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(fx, paperY + paperH - 6); ctx.lineTo(fx, paperY + paperH); ctx.stroke();
+                }
+
+                // Hot Pins Housing (Thermal Printhead)
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 3;
+                ctx.fillRect(headX - 25, paperY - 48, 50, 44);
+                ctx.strokeRect(headX - 25, paperY - 48, 50, 44);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 8px JetBrains Mono';
+                ctx.fillText('2. HOT PINS', headX - 20, paperY - 28);
+
+                // Heat elements glowing (active burning)
+                for (let p = 0; p < 8; p++) {
+                    const pinGlow = (Math.sin(t * 15 + p * 2) > -0.2);
+                    ctx.fillStyle = pinGlow ? '#ef4444' : '#f59e0b';
+                    ctx.fillRect(headX - 20 + p * 5, paperY - 4, 4, 8);
+                    if (pinGlow) {
+                        ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+                        ctx.fillRect(headX - 20 + p * 5 - 1, paperY + 4, 6, paperH - 8);
+                    }
+                }
+
+                // Label for Blank Zone before Head
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 8px JetBrains Mono';
+                ctx.fillText('BLANK CHEMICAL PAPER', paperLeft + 5, paperY + 40);
+
+                // DYNAMIC CONTINUOUS RECEIPT CONTENT (Attached to paper, reveals as it moves past headX)
+                ctx.save();
+                // CLIP region: ONLY show printed dark text AFTER passing headX (where heat triggers chemical reaction)
+                ctx.beginPath();
+                ctx.rect(headX + 1, paperY, paperRight - (headX + 1), paperH);
+                ctx.clip();
+
+                // Generate repeating receipt content scrolled by paperScroll
+                const receiptWidth = 260; // loop length
+                const localScroll = paperScroll % receiptWidth;
+
+                // Render multiple instances of receipt items so it scrolls infinitely out
+                for (let loop = -1; loop <= 2; loop++) {
+                    const startX = headX + (loop * receiptWidth) + localScroll;
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 9.5px JetBrains Mono';
+
+                    // Receipt Elements
+                    ctx.fillText('🛒 ICT SUPERMARKET', startX + 10, paperY + 16);
+                    ctx.fillText('1x USB Flash Drive  $12.50', startX + 10, paperY + 30);
+                    ctx.fillText('1x Thermal Roll     $ 4.00', startX + 10, paperY + 42);
+                    ctx.fillText('TOTAL PAID:         $16.50', startX + 10, paperY + 54);
+
+                    // Barcode
+                    for (let b = 0; b < 24; b++) {
+                        const bw = (b % 3 === 0) ? 3 : 1;
+                        ctx.fillRect(startX + 180 + b * 3.5, paperY + 16, bw, 34);
+                    }
+
+                    // Stamp line
+                    ctx.fillStyle = '#0284c7';
+                    ctx.font = 'bold 8px JetBrains Mono';
+                    ctx.fillText('*** NO INK USED - HEAT ACTIVATED ***', startX + 10, paperY + 68);
+                }
+
+                ctx.restore();
+
+                // Heat reaction indicator tag right at the head
+                ctx.fillStyle = '#10b981';
+                ctx.font = 'bold 9px JetBrains Mono';
+                ctx.fillText('3. HEAT TURNS PAPER BLACK →', headX + 15, paperY - 12);
+            }
+            // -----------------------------------------------------------------
+            // 4. 3D PRINTER (FDM) ANIMATION
+            // -----------------------------------------------------------------
+            else if (e === '3d') {
+                desc.innerText = "Plastic filament feeds into 210°C heated hot-end nozzle, extruding plastic layers to build a 3D object!";
+
+                const spoolX = w * 0.15;
+                const spoolY = h * 0.25;
+                ctx.fillStyle = '#8b5cf6';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(spoolX, spoolY, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = '#1e1b4b';
+                ctx.beginPath(); ctx.arc(spoolX, spoolY, 12, 0, Math.PI * 2); ctx.fill();
+
+                const nozzleX = w * 0.45 + Math.sin(t * 4) * 45;
+                const currentHeight = (t * 6) % 50;
+                const nozzleY = h * 0.65 - currentHeight;
+
+                ctx.strokeStyle = '#c084fc';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(spoolX + 25, spoolY + 15);
+                ctx.lineTo(nozzleX, nozzleY - 30);
+                ctx.stroke();
+
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(nozzleX - 22, nozzleY - 35, 44, 25);
+                ctx.strokeRect(nozzleX - 22, nozzleY - 35, 44, 25);
+
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(nozzleX - 10, nozzleY - 10);
+                ctx.lineTo(nozzleX + 10, nozzleY - 10);
+                ctx.lineTo(nozzleX, nozzleY);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 8px Mono';
+                ctx.fillText('210°C', nozzleX - 12, nozzleY - 20);
+
+                ctx.fillStyle = '#a855f7';
+                ctx.fillRect(nozzleX - 3, nozzleY, 6, 6);
+
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(w * 0.2, h * 0.8, w * 0.6, 12);
+                ctx.strokeRect(w * 0.2, h * 0.8, w * 0.6, 12);
+
+                const layerCount = Math.floor(currentHeight / 6) + 1;
+                for (let l = 0; l < layerCount; l++) {
+                    const layerY = h * 0.79 - l * 6;
+                    const layerWidth = 80 - l * 4;
+                    ctx.fillStyle = '#a855f7';
+                    ctx.fillRect(w * 0.45 - layerWidth / 2, layerY, layerWidth, 5);
+                    ctx.strokeStyle = '#c084fc';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(w * 0.45 - layerWidth / 2, layerY, layerWidth, 5);
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 5. PLOTTER ANIMATION (ENHANCED: Realistic Vector Drawing Trajectory)
+            // -----------------------------------------------------------------
+            else if (e === 'plotter') {
+                desc.innerText = "Plotter gantry & carriage move physical ink pens along X/Y coordinates to draw continuous vector blueprint geometry.";
+
+                const bedX = w * 0.10;
+                const bedY = h * 0.12;
+                const bedW = w * 0.80;
+                const bedH = h * 0.78;
+
+                // Plotter Frame Bed
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(bedX - 10, bedY - 10, bedW + 20, bedH + 20);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(bedX - 10, bedY - 10, bedW + 20, bedH + 20);
+
+                // Blueprint Roll Paper
+                ctx.fillStyle = '#1e3a8a';
+                ctx.fillRect(bedX, bedY, bedW, bedH);
+
+                // Blueprint Grid lines
+                ctx.strokeStyle = 'rgba(59, 130, 246, 0.4)';
+                ctx.lineWidth = 1;
+                for (let gx = bedX; gx < bedX + bedW; gx += 20) {
+                    ctx.beginPath(); ctx.moveTo(gx, bedY); ctx.lineTo(gx, bedY + bedH); ctx.stroke();
+                }
+                for (let gy = bedY; gy < bedY + bedH; gy += 20) {
+                    ctx.beginPath(); ctx.moveTo(bedX, gy); ctx.lineTo(bedX + bedW, gy); ctx.stroke();
+                }
+
+                // Architectural Blueprint Vector Path Waypoints
+                const points = [
+                    // Outer Wall Box
+                    { x: bedX + 40, y: bedY + 30, penDown: false },
+                    { x: bedX + bedW - 40, y: bedY + 30, penDown: true },
+                    { x: bedX + bedW - 40, y: bedY + bedH - 30, penDown: true },
+                    { x: bedX + 40, y: bedY + bedH - 30, penDown: true },
+                    { x: bedX + 40, y: bedY + 30, penDown: true },
+
+                    // Inner Room Dividers
+                    { x: bedX + bedW * 0.5, y: bedY + 30, penDown: false },
+                    { x: bedX + bedW * 0.5, y: bedY + bedH - 30, penDown: true },
+                    { x: bedX + 40, y: bedY + bedH * 0.5, penDown: false },
+                    { x: bedX + bedW * 0.5, y: bedY + bedH * 0.5, penDown: true },
+
+                    // Arch Door Swing Arc
+                    { x: bedX + bedW * 0.25, y: bedY + bedH * 0.5, penDown: false },
+                    { x: bedX + bedW * 0.25, y: bedY + bedH * 0.35, penDown: true },
+                    { x: bedX + bedW * 0.35, y: bedY + bedH * 0.5, penDown: true }
+                ];
+
+                const cycleLen = points.length - 1;
+                const pathProgress = (t * 0.8) % cycleLen;
+                const currIdx = Math.floor(pathProgress);
+                const subT = pathProgress - currIdx;
+
+                const pStart = points[currIdx];
+                const pEnd = points[currIdx + 1];
+
+                // Interpolate current Pen Position
+                const penX = pStart.x + (pEnd.x - pStart.x) * subT;
+                const penY = pStart.y + (pEnd.y - pStart.y) * subT;
+                const isPenDown = pEnd.penDown;
+
+                // DRAW ALREADY COMPLETED VECTOR LINES
+                for (let i = 0; i < currIdx; i++) {
+                    if (points[i + 1].penDown) {
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(points[i].x, points[i].y);
+                        ctx.lineTo(points[i + 1].x, points[i + 1].y);
+                        ctx.stroke();
+                    }
+                }
+
+                // DRAW CURRENT IN-PROGRESS VECTOR LINE
+                if (isPenDown) {
+                    ctx.strokeStyle = '#38bdf8'; // Glowing active vector line
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(pStart.x, pStart.y);
+                    ctx.lineTo(penX, penY);
+                    ctx.stroke();
+                }
+
+                // Y-AXIS MOTORIZED GANTRY BAR
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(bedX - 8, penY - 6, bedW + 16, 12);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bedX - 8, penY - 6, bedW + 16, 12);
+
+                // X-AXIS PEN CARRIAGE
+                ctx.fillStyle = '#0284c7';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.fillRect(penX - 16, penY - 20, 32, 28);
+                ctx.strokeRect(penX - 16, penY - 20, 32, 28);
+
+                // PHYSICAL VECTOR PEN
+                const penTipY = isPenDown ? penY + 12 : penY + 4; // Pen moves DOWN when drawing!
+                ctx.fillStyle = isPenDown ? '#facc15' : '#94a3b8';
+                ctx.beginPath();
+                ctx.moveTo(penX - 4, penY + 8);
+                ctx.lineTo(penX + 4, penY + 8);
+                ctx.lineTo(penX, penTipY);
+                ctx.closePath();
+                ctx.fill();
+
+                if (isPenDown) {
+                    // Pen Contact Sparkle / Ink Dot
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(penX, penTipY, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Status Badge Overlay
+                ctx.fillStyle = isPenDown ? '#10b981' : '#f59e0b';
+                ctx.font = 'bold 9px JetBrains Mono';
+                ctx.fillText(isPenDown ? '✒️ PEN DOWN (DRAWING VECTOR)' : '✈️ PEN UP (REPOSITIONING)', bedX + 10, bedY + 20);
+            }
+        }
+
+        window.onload = function() {
+            renderDispatchBoard();
+            window.addEventListener('resize', initEngineCanvas);
+        };
+    </script>
+<script src="../../nav.js"></script>
+</body>
+</html>

@@ -5,71 +5,329 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ICT Learning Portal | S.2, S.3 & DSE</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        body { font-family: 'Outfit', sans-serif; scroll-behavior: smooth; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
         .page-transition { transition: all 0.3s ease-in-out; }
+        
+        /* Trainer Specific Styles */
+        .option-btn { transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .option-btn.selected { background: rgba(99, 102, 241, 0.2); border-color: #6366f1; }
+        .option-btn.correct { background: rgba(16, 185, 129, 0.2) !important; border-color: #10b981 !important; color: #34d399 !important; }
+        .option-btn.wrong { background: rgba(239, 68, 68, 0.2) !important; border-color: #ef4444 !important; color: #f87171 !important; }
+        .topic-pill { transition: all 0.2s ease; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); }
+        .topic-pill.active { background: rgba(168, 85, 247, 0.3); border-color: #a855f7; color: white; }
     </style>
+    <script>(function(){var d=document.documentElement;if(/[?&]embed=1/.test(location.search)){window.ICT_EMBED=1;d.classList.add("embed");return}try{if(localStorage.getItem("ictAuthed")!=="1")d.classList.add("gate-on")}catch(e){d.classList.add("gate-on")}d.classList.add("desk")})()</script>
+    <link rel="stylesheet" href="fun.css">
+    <link rel="stylesheet" href="desktop.css">
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen">
+<body class="bg-slate-950 text-slate-100 min-h-screen overflow-x-hidden">
 
     <!-- Navigation -->
-    <nav class="glass sticky top-0 z-50 px-6 py-4">
+    <nav class="glass sticky top-0 z-[100] px-6 py-4">
         <div class="max-w-6xl mx-auto flex justify-between items-center">
-            <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent cursor-pointer" onclick="showPage('home')">
-                ICT Portal
+            <h1 class="text-2xl font-black bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent cursor-pointer tracking-tighter" onclick="showPage('home')">
+                ICT PORTAL
             </h1>
-            <div class="hidden md:flex space-x-8">
-                <button onclick="showPage('python')" class="hover:text-blue-400 transition">S.2 Python</button>
-                <button onclick="showPage('database')" class="hover:text-emerald-400 transition">S.3 Database</button>
-                <button onclick="showPage('concepts')" class="hover:text-purple-400 transition">ICT Concepts</button>
-                <button onclick="showPage('dse')" class="hover:text-orange-400 transition">DSE Related</button>
+            <div class="hidden md:flex space-x-6">
+                <button onclick="showPage('python')" class="text-xs font-bold uppercase tracking-widest hover:text-blue-400 transition">Python</button>
+                <button onclick="showPage('database')" class="text-xs font-bold uppercase tracking-widest hover:text-emerald-400 transition">Database</button>
+                <button onclick="showPage('concepts')" class="text-xs font-bold uppercase tracking-widest hover:text-purple-400 transition">Concepts</button>
+                <button onclick="showPage('dse')" class="text-xs font-black uppercase tracking-widest px-4 py-2 bg-orange-600 rounded-lg hover:bg-orange-500 transition shadow-lg shadow-orange-500/20">DSE Resources</button>
             </div>
-            <button class="md:hidden text-2xl" id="menuBtn">
+            <button class="md:hidden text-2xl" onclick="toggleMobileMenu()">
                 <i class="fas fa-bars"></i>
             </button>
+        </div>
+        <!-- Mobile Menu Container -->
+        <div id="mobile-nav" class="hidden md:hidden flex flex-col space-y-4 mt-6 border-t border-white/10 pt-4 pb-2">
+            <button onclick="showPage('python'); toggleMobileMenu()" class="text-xs font-bold uppercase tracking-widest hover:text-blue-400 transition text-left">Python</button>
+            <button onclick="showPage('database'); toggleMobileMenu()" class="text-xs font-bold uppercase tracking-widest hover:text-emerald-400 transition text-left">Database</button>
+            <button onclick="showPage('concepts'); toggleMobileMenu()" class="text-xs font-bold uppercase tracking-widest hover:text-purple-400 transition text-left">Concepts</button>
+            <button onclick="showPage('dse'); toggleMobileMenu()" class="text-xs font-black uppercase tracking-widest px-4 py-2 bg-orange-600 rounded-lg hover:bg-orange-500 transition shadow-lg shadow-orange-500/20 text-left w-max">DSE Resources</button>
         </div>
     </nav>
 
     <!-- Main Content Area -->
     <main class="max-w-6xl mx-auto px-6 py-12">
         
+        <!-- Universal Breadcrumb & Back Bar -->
+        <div id="breadcrumb-container" class="hidden mb-8 flex items-center justify-between glass px-5 py-3 rounded-2xl border-white/10">
+            <button onclick="goBack()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-extrabold text-xs uppercase tracking-wider transition">
+                <i class="fas fa-arrow-left text-blue-400"></i> <span id="bc-back-label">Back</span>
+            </button>
+            <div id="breadcrumb-trail" class="flex flex-wrap items-center gap-y-1 text-xs font-bold uppercase tracking-wider text-slate-400 justify-end"></div>
+        </div>
+
         <!-- HOME PAGE -->
         <div id="page-home" class="page-content">
             <header class="text-center mb-16">
-                <h2 class="text-5xl font-extrabold mb-4">Master Your <span class="text-blue-500">ICT</span> Journey</h2>
-                <p class="text-slate-400 text-lg max-w-2xl mx-auto">A comprehensive resource for Secondary 2 to DSE students. Choose a module below to start learning.</p>
+                <h2 id="hero-title" class="text-5xl md:text-7xl font-extrabold mb-6 tracking-tighter"><span class="hero-word">Master</span> <span class="hero-word">Your</span> <span id="ict-egg" class="hero-ict hero-word" title="Click me!">ICT</span> <span class="hero-word">Journey</span></h2>
+                <p class="text-slate-400 text-lg max-w-2xl mx-auto leading-relaxed">Open a folder to begin.</p>
+                <p class="typed-line" aria-live="off"><span id="typed"></span><span class="caret"></span></p>
             </header>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <!-- S.2 Python Card -->
-                <div onclick="showPage('python')" class="glass p-8 rounded-2xl hover:scale-105 transition cursor-pointer border-b-4 border-blue-500 group">
-                    <div class="text-blue-500 text-4xl mb-4 group-hover:scale-110 transition"><i class="fab fa-python"></i></div>
-                    <h3 class="text-xl font-bold mb-2">S.2 Python</h3>
-                    <p class="text-slate-400 text-sm">Basics of coding, variables, loops, and control structures for beginners.</p>
+            <div class="folder-grid">
+                <div onclick="showPage('python')" class="folder glass group cursor-pointer" style="--f1:#60a5fa;--f2:#2563eb" tabindex="0" onkeydown="if(event.key==='Enter')showPage('python')" role="button" aria-label="Open Python folder">
+                    <div class="folder-ico"><i class="folder-tab"></i><i class="folder-body"></i><span class="folder-em">🐍</span></div>
+                    <h3>Python</h3>
+                    <p>S.2 · coding &amp; labs</p>
                 </div>
-
-                <!-- S.3 Database Card -->
-                <div onclick="showPage('database')" class="glass p-8 rounded-2xl hover:scale-105 transition cursor-pointer border-b-4 border-emerald-500 group">
-                    <div class="text-emerald-500 text-4xl mb-4 group-hover:scale-110 transition"><i class="fas fa-database"></i></div>
-                    <h3 class="text-xl font-bold mb-2">S.3 Database</h3>
-                    <p class="text-slate-400 text-sm">Introduction to data organization, tables, relationships, and basic SQL.</p>
+                <div onclick="showPage('database')" class="folder glass group cursor-pointer" style="--f1:#34d399;--f2:#059669" tabindex="0" onkeydown="if(event.key==='Enter')showPage('database')" role="button" aria-label="Open Database folder">
+                    <div class="folder-ico"><i class="folder-tab"></i><i class="folder-body"></i><span class="folder-em">🗄️</span></div>
+                    <h3>Database</h3>
+                    <p>S.3 · SQL &amp; labs</p>
                 </div>
-
-                <!-- ICT Concepts Card -->
-                <div onclick="showPage('concepts')" class="glass p-8 rounded-2xl hover:scale-105 transition cursor-pointer border-b-4 border-purple-500 group">
-                    <div class="text-purple-500 text-4xl mb-4 group-hover:scale-110 transition"><i class="fas fa-microchip"></i></div>
-                    <h3 class="text-xl font-bold mb-2">ICT Concepts</h3>
-                    <p class="text-slate-400 text-sm">Hardware, software, networking, and the societal impact of technology.</p>
+                <div onclick="showPage('concepts')" class="folder glass group cursor-pointer" style="--f1:#c084fc;--f2:#7c3aed" tabindex="0" onkeydown="if(event.key==='Enter')showPage('concepts')" role="button" aria-label="Open Concepts folder">
+                    <div class="folder-ico"><i class="folder-tab"></i><i class="folder-body"></i><span class="folder-em">📚</span></div>
+                    <h3>Concepts</h3>
+                    <p>10 books · mind maps</p>
                 </div>
+                <div onclick="showPage('dse')" class="folder glass group cursor-pointer" style="--f1:#fb923c;--f2:#ea580c" tabindex="0" onkeydown="if(event.key==='Enter')showPage('dse')" role="button" aria-label="Open DSE Portal folder">
+                    <div class="folder-ico"><i class="folder-tab"></i><i class="folder-body"></i><span class="folder-em">🎯</span></div>
+                    <h3>DSE Portal</h3>
+                    <p>Past papers &amp; MC</p>
+                </div>
+            </div>
+        </div>
 
-                <!-- DSE Related Card -->
-                <div onclick="showPage('dse')" class="glass p-8 rounded-2xl hover:scale-105 transition cursor-pointer border-b-4 border-orange-500 group">
-                    <div class="text-orange-500 text-4xl mb-4 group-hover:scale-110 transition"><i class="fas fa-graduation-cap"></i></div>
-                    <h3 class="text-xl font-bold mb-2">DSE Related</h3>
-                    <p class="text-slate-400 text-sm">Exam techniques, past paper focus, and advanced elective topics for DSE.</p>
+        <!-- S.2 PYTHON PAGE -->
+        <div id="page-python" class="page-content hidden max-w-4xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-blue-400 uppercase tracking-tight">S.2 Python Programming</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <a href="simplepythoncompiler.html" class="block group">
+                    <div class="glass p-8 rounded-3xl border-white/5 group-hover:border-blue-500/50 group-hover:bg-blue-500/5 transition-all duration-300">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="font-black text-xl mb-2 uppercase tracking-tight text-white group-hover:text-blue-400 transition-colors">Module 1: Syntax & Variables</h3>
+                                <p class="text-slate-400 text-sm">Interactive coding lab: Variables, print statements, and data types.</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-code"></i>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+                
+                <a href="if.html" class="block group">
+                    <div class="glass p-8 rounded-3xl border-white/5 group-hover:border-blue-500/50 group-hover:bg-blue-500/5 transition-all duration-300">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="font-black text-xl mb-2 uppercase tracking-tight text-white group-hover:text-blue-400 transition-colors">Module 2: Flow Control</h3>
+                                <p class="text-slate-400 text-sm">Learning 'if' statements and logical operators.</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-code"></i>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- S.3 DATABASE PAGE -->
+        <div id="page-database" class="page-content hidden max-w-4xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-emerald-400 uppercase tracking-tight">S.3 Database & SQL</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <a href="sqllab1.html" class="block group">
+                    <div class="glass p-8 rounded-3xl border-white/5 group-hover:border-emerald-500/50 group-hover:bg-emerald-500/5 transition-all duration-300">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="font-black text-xl mb-2 uppercase tracking-tight text-white group-hover:text-emerald-400 transition-colors">SQL Lesson 1: Create & Insert</h3>
+                                <p class="text-slate-400 text-sm">Learn to define table structures and populate data using SQL commands.</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-plus-square"></i>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a href="sqllab2.html" class="block group">
+                    <div class="glass p-8 rounded-3xl border-white/5 group-hover:border-emerald-500/50 group-hover:bg-emerald-500/5 transition-all duration-300">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="font-black text-xl mb-2 uppercase tracking-tight text-white group-hover:text-emerald-400 transition-colors">Interactive Select Stage</h3>
+                                <p class="text-slate-400 text-sm">Master data retrieval techniques, filtering, and sorting with SELECT queries.</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-search"></i>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- CONCEPTS PAGE -->
+        <div id="page-concepts" class="page-content hidden">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">ICT Concepts</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div onclick="showPage('concepts-book-a1')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Book A1</h3>
+                    <p class="text-slate-400 text-sm">Information Processing</p>
+                </div>
+                <div onclick="showPage('concepts-book-a2')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Book A2</h3>
+                    <p class="text-slate-400 text-sm">Information Processing</p>
+                </div>
+                <div onclick="showPage('concepts-book-b')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Book B</h3>
+                    <p class="text-slate-400 text-sm">Computer System Fundamentals</p>
+                </div>
+                <div onclick="showPage('concepts-book-c1')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Book C1</h3>
+                    <p class="text-slate-400 text-sm">Internet and its Application</p>
+                </div>
+                <div onclick="showPage('concepts-book-c2')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Book C2</h3>
+                    <p class="text-slate-400 text-sm">Internet and its Application</p>
+                </div>
+                <div onclick="showPage('concepts-book-d')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Book D1 & D2</h3>
+                    <p class="text-slate-400 text-sm">Basic Programming</p>
+                </div>
+                <div onclick="showPage('concepts-book-e')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Book E</h3>
+                    <p class="text-slate-400 text-sm">Social Implications</p>
+                </div>
+                <div onclick="showPage('concepts-book-ea')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Elective Book A</h3>
+                    <p class="text-slate-400 text-sm">Database</p>
+                </div>
+                <div onclick="showPage('concepts-book-eb')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Elective Book B</h3>
+                    <p class="text-slate-400 text-sm">Web Application Development</p>
+                </div>
+                <div onclick="showPage('concepts-book-ec')" class="glass p-6 rounded-3xl border-white/5 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group">
+                    <h3 class="font-black text-lg mb-1 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Elective Book C</h3>
+                    <p class="text-slate-400 text-sm">Python Programming</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONCEPTS: BOOK A1 SUBTOPICS PAGE -->
+        <div id="page-concepts-book-a1" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Book A1: Information Processing</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Introduction to Information Processing</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booka1/ch1/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 Data Control and Data Organisation</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booka1/ch2/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 Data Representation</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booka1/ch3/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONCEPTS: BOOK A2 SUBTOPICS PAGE -->
+        <div id="page-concepts-book-a2" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Book A2: Information Processing</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">4</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.4 Spreadsheet</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booka2/ch4/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">5</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.5 Database</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booka2/ch5/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -82,98 +340,1299 @@
                 <div class="glass p-6 rounded-xl" onclick="openPage('simplepythoncompiler.html')">
                     <h3 class="text-xl font-semibold mb-3">Module 1: Getting Started</h3>
                     <p class="text-slate-300">Learn how to use `print()`, variables, and basic arithmetic in Python.</p>
+        <!-- CONCEPTS: BOOK C1 SUBTOPICS PAGE -->
+        <div id="page-concepts-book-c1" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Book C1: Internet and its Application</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Networking and Internet Basics</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookc1/ch1/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
-                <div class="glass p-6 rounded-xl">
-                    <h3 class="text-xl font-semibold mb-3">Module 2: Flow Control</h3>
-                    <p class="text-slate-300">Understanding `if`, `else`, and `elif` statements to make decisions.</p>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 Internet Protocols</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookc1/ch2/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 Internet Services and Applications</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookc1/ch3/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- S.3 DATABASE PAGE -->
-        <div id="page-database" class="page-content hidden">
-            <button onclick="showPage('home')" class="mb-6 text-emerald-400 hover:underline"><i class="fas fa-arrow-left mr-2"></i>Back to Home</button>
-            <h2 class="text-4xl font-bold mb-8 text-emerald-400">S.3 Database Management</h2>
-            <div class="grid gap-6">
-                <div class="glass p-6 rounded-xl">
-                    <h3 class="text-xl font-semibold mb-3">Relational Databases</h3>
-                    <p class="text-slate-300">How to design tables using Primary Keys and Foreign Keys.</p>
+        <!-- CONCEPTS: BOOK C2 SUBTOPICS PAGE -->
+        <div id="page-concepts-book-c2" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Book C2: Internet and its Application</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">4</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.4 Elementary Web Authoring</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookc2/ch4/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
-                <div class="glass p-6 rounded-xl">
-                    <h3 class="text-xl font-semibold mb-3">Introduction to SQL</h3>
-                    <p class="text-slate-300">The basics of `SELECT`, `FROM`, and `WHERE` clauses.</p>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">5</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.5 Network Security and Privacy Threats</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookc2/ch5/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">6</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.6 Network Security Measures</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookc2/ch6/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- CONCEPTS PAGE -->
-        <div id="page-concepts" class="page-content hidden">
-            <button onclick="showPage('home')" class="mb-6 text-purple-400 hover:underline"><i class="fas fa-arrow-left mr-2"></i>Back to Home</button>
-            <h2 class="text-4xl font-bold mb-8 text-purple-400">General ICT Concepts</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="glass p-6 rounded-xl">
-                    <i class="fas fa-network-wired text-3xl mb-4 text-purple-400"></i>
-                    <h3 class="text-xl font-semibold mb-2">Computer Systems</h3>
-                    <p class="text-slate-400">Understanding CPU, RAM, and Storage devices.</p>
+        <!-- CONCEPTS: BOOK D1 & D2 SUBTOPICS PAGE -->
+        <div id="page-concepts-book-d" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Book D1 & D2: Basic Programming</h2>
+            <a href="pseudocode.html" class="block group mb-10">
+                <div class="glass p-8 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="font-black text-xl mb-2 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Pseudocode Lab</h3>
+                            <p class="text-slate-400 text-sm">Type and run D1 pseudocode: assignment, if, for, while, do-while, repeat-until and arrays.</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-play"></i>
+                        </div>
+                    </div>
                 </div>
-                <div class="glass p-6 rounded-xl">
-                    <i class="fas fa-shield-halved text-3xl mb-4 text-purple-400"></i>
-                    <h3 class="text-xl font-semibold mb-2">Cyber Security</h3>
-                    <p class="text-slate-400">Protecting data and understanding common threats like phishing.</p>
+            </a>
+            <a href="dryrun.html" class="block group mb-10">
+                <div class="glass p-8 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="font-black text-xl mb-2 uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">Dry-Run Tracer</h3>
+                            <p class="text-slate-400 text-sm">Run pseudocode or Python one line at a time. Watch the trace table, variables and output update after every step.</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-shoe-prints"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Problem-Formulation and Analysis</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookd/ch1/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 + Ch.4 Algorithm Design (I) and Introduction to Python Programming</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookd/ch2/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Chapters 2 and 4 share one mindmap: every algorithm in pseudocode and Python side by side, with the past-paper questions on each concept.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 + Ch.5 Algorithm Design (II) and Integrated Problem-solving in Python</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookd/ch3/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Chapters 3 and 5 share one mindmap: trace tables, arrays and array algorithms in pseudocode and Python, with the past-paper questions.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">6</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.6 Program Testing and Debugging</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookd/ch6/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Test data, program errors and comparing algorithms, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- DSE PAGE -->
+        <!-- CONCEPTS: BOOK E SUBTOPICS PAGE -->
+        <div id="page-concepts-book-e" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Book E: Social Implications</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Technological Innovations</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booke/ch1/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="booke/ch1/bigdata4v.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">1. Big Data Lab</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-gamepad"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Game: try to handle big data with ordinary tools, watch them fail, and discover the 4Vs yourself.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="booke/ch1/trainmodel.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">2. Training Your Own AI Model</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-pencil-alt"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Train it yourself: pick two keywords, draw 5 pictures of each, then play Let's Draw against your own AI.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 Health and Ethical Issues</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booke/ch2/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="booke/ch2/tenyears.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">1. Health Issue</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Game: watch Bob's bad posture wreck his health after 10 years, then fix it.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="booke/ch2/digitaldivide.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">2. Digital Divide</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">RPG: walk around town, find out why five people cannot get online, and help each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 Intellectual Property</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="booke/ch3/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="booke/ch3/copyrightpolice.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">1. Copyright Police</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-shield-halved"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Be Officer Lam: investigate ten reports, then arrest the pirates, warn the plagiarists and let legal users go.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="booke/ch3/softwarelicence.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">2. Software Licences</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-compact-disc"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Open four apps, try each one, and find out how commercial, shareware, freeware and open-source licences differ.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONCEPTS: ELECTIVE BOOK A SUBTOPICS PAGE -->
+        <div id="page-concepts-book-ea" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Elective Book A: Databases</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Managing Data Using SQL</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookea/ch1/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book section numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 SQL Operators and Functions</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookea/ch2/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book section numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 SQL Operations Between Tables</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookea/ch3/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book section numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">4</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.4 Relational Database</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookea/ch4/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book section numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">5</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.5 Database Design and ER Diagram</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookea/ch5/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book section numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONCEPTS: ELECTIVE BOOK B SUBTOPICS PAGE -->
+        <div id="page-concepts-book-eb" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Elective Book B: Web Application Development</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Styling Web Pages (CSS)</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="block opacity-60 cursor-not-allowed" title="Coming soon">
+                            <div class="glass p-6 rounded-3xl border-white/5 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-500 text-sm">Coming soon.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 Introduction to Server-side Scripting (PHP)</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="block opacity-60 cursor-not-allowed" title="Coming soon">
+                            <div class="glass p-6 rounded-3xl border-white/5 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-500 text-sm">Coming soon.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 Receiving Client Input (PHP)</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="block opacity-60 cursor-not-allowed" title="Coming soon">
+                            <div class="glass p-6 rounded-3xl border-white/5 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-500 text-sm">Coming soon.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">4</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.4 Connecting to Database (PHP)</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="block opacity-60 cursor-not-allowed" title="Coming soon">
+                            <div class="glass p-6 rounded-3xl border-white/5 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-500 text-sm">Coming soon.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">5</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.5 Introduction to Client-side Scripting (JavaScript)</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="block opacity-60 cursor-not-allowed" title="Coming soon">
+                            <div class="glass p-6 rounded-3xl border-white/5 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-500 text-sm">Coming soon.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">6</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.6 Network Services and Network Implementation</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="block opacity-60 cursor-not-allowed" title="Coming soon">
+                            <div class="glass p-6 rounded-3xl border-white/5 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-500 text-sm">Coming soon.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONCEPTS: ELECTIVE BOOK C SUBTOPICS PAGE -->
+        <div id="page-concepts-book-ec" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Elective Book C: Algorithm and Programming</h2>
+            <div class="space-y-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Algorithm Design & Basics of Python Programs</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch1/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 Program Testing and Debugging</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch2/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 Advanced Control Structures</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch3/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">4</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.4 Sub-programs</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch4/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">5</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.5 Data Structures</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch5/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">6</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.6 Searching and Sorting</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch6/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">7</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.7 Handling of Text Files</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch7/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">8</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.8 Applications of Programming in Real Life</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookec/ch8/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter in simple 'like you're 5' pictures, with the past-paper questions on each one.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONCEPTS: BOOK B SUBTOPICS PAGE -->
+        <div id="page-concepts-book-b" class="page-content hidden max-w-5xl mx-auto">
+            <h2 class="text-4xl font-black mb-8 text-purple-400 uppercase tracking-tight">Book B: Computer System Fundamentals</h2>
+            
+            <div class="space-y-10">
+                <!-- Chapter 1: Input and Output Devices -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">1</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.1 Input and Output Devices</h3>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookb/ch1/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="bookb/ch1/keyboardvsscreen.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">1. Keyboard? Touchscreen?</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-keyboard"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Explore input devices through an experiment.</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="bookb/ch1/scanner.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">2. DIY Scanner</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-print"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Explore input devices through a DIY scanner project.</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="bookb/ch1/sensor.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">3. Sensor</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-microchip"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">What are the usage of each sensor?</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="bookb/ch1/printer.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">4. Printer</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-print"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Which printer to use to print each document?</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="bookb/ch1/poskiosk.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">5. Kiosk VS POS</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-cash-register"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Remember! MK!!!!! OP!!!!!!</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Chapter 2: Computer Hardware -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">2</div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.2 Computer Hardware</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookb/ch2/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="bookb/ch2/cpugpu.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">1. CPU vs GPU</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-microchip"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Compare CPU sequential execution logic with GPU parallel computing architecture.</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="bookb/ch2/cpu.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">2. Machine Cycle</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Understand the Fetch, Decode, Execute, and Store stages of CPU operations.</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="bookb/ch2/storage.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">3. Memory Hierarchy</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-layer-group"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Speed, cost per bit, and capacity trade-offs across Registers, Cache (L1/L2/L3), RAM, ROM, and SSDs.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+<!-- Chapter 3: Computer Software -->
+<div>
+    <div class="flex items-center gap-3 mb-6 border-b border-purple-500/20 pb-3">
+        <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-sm">3</div>
+        <h3 class="text-2xl font-black text-white uppercase tracking-tight">Ch.3 Computer Software</h3>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <a href="bookb/ch3/mindmap.html" class="block group">
+                            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">0. Main Concept Mindmap</h4>
+                                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                            <i class="fas fa-diagram-project"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-slate-400 text-sm">Every concept in this chapter, the past-paper questions on each one, and the book page numbers to revise.</p>
+                                </div>
+                            </div>
+                        </a>
+        <a href="bookb/ch3/os.html" class="block group">
+            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">1. Operating System</h4>
+                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            <i class="fas fa-desktop"></i>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm">Learn about the role and functions of an Operating System in computer management.</p>
+                </div>
+            </div>
+        </a>
+
+        <a href="bookb/ch3/utility.html" class="block group">
+            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">2. Utility Programs</h4>
+                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            <i class="fas fa-tools"></i>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm">Explore various utility programs in OS used for system optimization and maintenance.</p>
+                </div>
+            </div>
+        </a>
+
+        <a href="bookb/ch3/driver.html" class="block group">
+            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">3. Driver</h4>
+                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            <i class="fas fa-hdd"></i>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm">Understand device drivers and how software communicates with hardware devices.</p>
+                </div>
+            </div>
+        </a>
+
+        <a href="bookb/ch3/processingmode.html" class="block group">
+            <div class="glass p-6 rounded-3xl border-white/5 group-hover:border-purple-500/50 group-hover:bg-purple-500/5 transition-all duration-300 h-full flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-black text-lg uppercase tracking-tight text-white group-hover:text-purple-400 transition-colors">4. Mode of Operation</h4>
+                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm">Explore interactive Operating System operating modes and virtualization laboratory.</p>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+            </div>
+        </div>
+
+        <!-- DSE PAGE (With Login Gateway) -->
         <div id="page-dse" class="page-content hidden">
-            <button onclick="showPage('home')" class="mb-6 text-orange-400 hover:underline"><i class="fas fa-arrow-left mr-2"></i>Back to Home</button>
-            <h2 class="text-4xl font-bold mb-8 text-orange-400">DSE ICT Examination Focus</h2>
-            <div class="bg-orange-500/10 border border-orange-500/50 p-6 rounded-xl mb-8">
-                <h3 class="text-orange-400 font-bold">Important Notice</h3>
-                <p>This section contains curriculum-aligned notes for the Hong Kong DSE ICT Exam.</p>
-            </div>
-            <div class="space-y-4">
-                <div class="glass p-4 rounded-lg flex justify-between items-center hover:bg-white/10 transition">
-                    <span>Paper 1A: Multiple Choice Strategies</span>
-                    <button class="bg-orange-500 px-4 py-2 rounded text-sm">View Notes</button>
+            <h2 class="text-4xl font-black mb-8 text-orange-400 uppercase tracking-tight">DSE Specialized Resources</h2>
+
+            <!-- Login Gateway -->
+            <div id="dse-login-gateway" class="glass p-12 rounded-3xl max-w-md mx-auto text-center border-orange-500/20">
+                <div class="w-16 h-16 bg-orange-500/10 rounded-full flex items-center justify-center mx-auto mb-6 text-orange-400">
+                    <i class="fas fa-lock text-2xl"></i>
                 </div>
-                <div class="glass p-4 rounded-lg flex justify-between items-center hover:bg-white/10 transition">
-                    <span>Paper 1B: Structured Questions</span>
-                    <button class="bg-orange-500 px-4 py-2 rounded text-sm">View Notes</button>
+                <h3 class="text-xl font-black mb-6 uppercase tracking-tight">Restricted Access</h3>
+                <div class="space-y-4">
+                    <input type="text" id="dse-user" placeholder="Username" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 transition">
+                    <input type="password" id="dse-pass" placeholder="Password" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 transition">
+                    <button onclick="handleDseLogin()" class="w-full bg-orange-600 hover:bg-orange-500 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition shadow-lg shadow-orange-600/20">Sign In</button>
+                    <p id="login-error" class="text-rose-500 text-[10px] font-bold uppercase hidden pt-2">Invalid Credentials</p>
                 </div>
             </div>
+
+            <!-- Content Area (Hidden by Default) -->
+            <div id="dse-protected-content" class="hidden space-y-8 animate-in fade-in duration-500">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Google Drive Link -->
+                    <div class="glass p-10 rounded-3xl border-emerald-500/20 bg-emerald-500/5 flex flex-col justify-between gap-6">
+                        <div>
+                            <h3 class="text-2xl font-black text-white mb-2 uppercase tracking-tight">DSE Resource Repository</h3>
+                            <p class="text-slate-400 text-sm">Access comprehensive study notes, past papers, and marking schemes.</p>
+                        </div>
+                        <a href="https://drive.google.com/drive/folders/1G6nJZTG4lF-YCoRj5_qAPYyx35h0D4zT?usp=drive_link" target="_blank" class="px-8 py-4 bg-emerald-600 hover:bg-emerald-500 rounded-2xl font-black text-xs text-center uppercase tracking-widest transition shadow-xl shadow-emerald-600/20 flex items-center justify-center gap-3">
+                            <i class="fab fa-google-drive text-lg"></i> Open Drive Folder
+                        </a>
+                    </div>
+
+                    <!-- NEW: MC Trainer Redirect -->
+                    <div class="glass p-10 rounded-3xl border-blue-500/20 bg-blue-500/5 flex flex-col justify-between gap-6">
+                        <div>
+                            <h3 class="text-2xl font-black text-white mb-2 uppercase tracking-tight">DSE MC Trainer</h3>
+                            <p class="text-slate-400 text-sm">Interactive MC practice engine with randomized questions and instant feedback.</p>
+                        </div>
+                        <a href="mctrainer.html" class="px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-2xl font-black text-xs text-center uppercase tracking-widest transition shadow-xl shadow-blue-600/20 flex items-center justify-center gap-3">
+                            <i class="fas fa-bolt text-lg"></i> Launch MC Trainer
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Google Forms Grid -->
+                <div>
+                    <h4 class="text-xs font-black text-slate-500 uppercase tracking-[0.2em] mb-6 flex items-center gap-3">
+                        <div class="h-px flex-grow bg-white/5"></div>
+                        ICT DSE MC Practice Forms
+                        <div class="h-px flex-grow bg-white/5"></div>
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3" id="mc-forms-grid">
+                        <!-- JS will populate these buttons -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-lab" class="page-content hidden">
+            <h2 class="text-4xl font-black mb-8 text-indigo-400 uppercase tracking-tight">Practice Lab</h2>
+            <div class="glass p-8 rounded-3xl">This module has been moved to the DSE portal or is currently under maintenance.</div>
         </div>
 
     </main>
 
-    <footer class="mt-20 border-t border-slate-800 py-8 text-center text-slate-500 text-sm">
-        <p>&copy; 2024 ICT Learning Portal. Built for Students.</p>
+    <footer class="mt-20 border-t border-white/5 py-12 text-center">
+        <p class="text-slate-600 text-[10px] font-bold uppercase tracking-[0.2em]">&copy; 2024 ICT LEARNING PORTAL | ACCELERATED EDUCATION</p>
     </footer>
 
     <script>
-        function showPage(pageId) {
-            // Hide all pages
-            document.querySelectorAll('.page-content').forEach(page => {
-                page.classList.add('hidden');
-            });
-            
-            // Show requested page
+        const mcForms = [
+            { year: "2012 Sample", url: "https://forms.gle/Ck7mDDnd8N27swix8" },
+            { year: "2012 Practice", url: "https://forms.gle/RWm4fXWu2WtVULvx8" },
+            { year: "2012", url: "https://forms.gle/yTm5CVk7sSeEP81o9" },
+            { year: "2013", url: "https://forms.gle/UYYwT2EsyCQK31Qo6" },
+            { year: "2014", url: "https://forms.gle/nDhfX35acK8QTiSz9" },
+            { year: "2015", url: "https://forms.gle/HLKn4KSvofA8ThV58" },
+            { year: "2016", url: "https://forms.gle/W4vu237PJjBJL2Rj7" },
+            { year: "2017", url: "https://forms.gle/xfxtJ9WWBE7CMRDe9" },
+            { year: "2018", url: "https://forms.gle/4szeqDviydbbun3m8" },
+            { year: "2019", url: "https://forms.gle/3iTWP3xJ9izoTFea9" },
+            { year: "2020", url: "https://forms.gle/EBFPGG1KQty6g4fN7" },
+            { year: "2021", url: "https://forms.gle/s7HVww426jHmyCwL9" },
+            { year: "2022", url: "https://forms.gle/QkX9AZqBKmGWdFwS7" },
+            { year: "2023", url: "https://forms.gle/kcgnyW21GySs6ziV8" },
+            { year: "2024", url: "https://forms.gle/UDfWgEwKieUN5aeM6" },
+            { year: "2025 Sample", url: "https://forms.gle/ipqyV4j6nY5unZJg9" },
+            { year: "2025", url: "https://forms.gle/YDzqGi87wPqSkJ9A8" }
+        ];
+
+        const pageMeta = {
+            'home': { title: 'Home', parent: null },
+            'python': { title: 'S.2 Python', parent: 'home' },
+            'database': { title: 'S.3 Database', parent: 'home' },
+            'concepts': { title: 'ICT Concepts', parent: 'home' },
+            'concepts-book-b': { title: 'Book B', parent: 'concepts' },
+            'concepts-book-a1': { title: 'Book A1', parent: 'concepts' },
+            'concepts-book-a2': { title: 'Book A2', parent: 'concepts' },
+            'concepts-book-c1': { title: 'Book C1', parent: 'concepts' },
+            'concepts-book-c2': { title: 'Book C2', parent: 'concepts' },
+            'concepts-book-d': { title: 'Book D1 & D2', parent: 'concepts' },
+            'concepts-book-e': { title: 'Book E', parent: 'concepts' },
+            'concepts-book-ea': { title: 'Elective Book A', parent: 'concepts' },
+            'concepts-book-eb': { title: 'Elective Book B', parent: 'concepts' },
+            'concepts-book-ec': { title: 'Elective Book C', parent: 'concepts' },
+            'dse': { title: 'DSE Resources', parent: 'home' },
+            'lab': { title: 'Practice Lab', parent: 'home' }
+        };
+
+        function updateBreadcrumbs(pageId) {
+            const container = document.getElementById('breadcrumb-container');
+            const trail = document.getElementById('breadcrumb-trail');
+            if (!container || !trail) return;
+
+            if (pageId === 'home') {
+                container.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            const lbl = document.getElementById('bc-back-label');
+            const par = pageMeta[pageId] && pageMeta[pageId].parent;
+            if (lbl) lbl.textContent = 'Back to ' + (par && pageMeta[par] ? pageMeta[par].title : 'Home');
+            let chain = [];
+            let curr = pageId;
+            while (curr && pageMeta[curr]) {
+                chain.unshift({ id: curr, title: pageMeta[curr].title });
+                curr = pageMeta[curr].parent;
+            }
+
+            trail.innerHTML = chain.map((item, idx) => {
+                const isLast = idx === chain.length - 1;
+                if (isLast) {
+                    return `<span class="text-blue-400 font-black">${item.title}</span>`;
+                }
+                return `<button onclick="showPage('${item.id}')" class="hover:text-slate-200 transition">${item.title}</button><i class="fas fa-chevron-right text-[10px] text-slate-600 mx-1"></i>`;
+            }).join('');
+        }
+
+        function goBack() {
+            const currentHash = location.hash.replace('#', '') || 'home';
+            const meta = pageMeta[currentHash];
+            if (meta && meta.parent) {
+                showPage(meta.parent);
+            } else if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                showPage('home');
+            }
+        }
+
+        function populateMCForms() {
+            const grid = document.getElementById('mc-forms-grid');
+            if (!grid) return;
+            grid.innerHTML = mcForms.map(form => `
+                <a href="${form.url}" target="_blank" class="glass px-3 py-4 rounded-xl text-center hover:border-orange-500/40 hover:bg-orange-500/5 transition group">
+                    <span class="block text-[10px] text-slate-500 font-black uppercase tracking-widest group-hover:text-orange-400 mb-1">${form.year}</span>
+                    <i class="fas fa-external-link-alt text-[8px] opacity-30"></i>
+                </a>
+            `).join('');
+        }
+
+        function handleDseLogin() {
+            const user = document.getElementById('dse-user').value;
+            const pass = document.getElementById('dse-pass').value;
+            const error = document.getElementById('login-error');
+
+            if (user === 'stccstudent' && pass === 'student') {
+                document.getElementById('dse-login-gateway').classList.add('hidden');
+                document.getElementById('dse-protected-content').classList.remove('hidden');
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#ea580c', '#fb923c', '#ffffff'] });
+            } else {
+                error.classList.remove('hidden');
+                setTimeout(() => error.classList.add('hidden'), 3000);
+            }
+        }
+
+        function showPage(pageId, pushHash = true) {
+            if (!pageMeta[pageId]) pageId = 'home';
+
+            document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
             const target = document.getElementById('page-' + pageId);
             if (target) {
                 target.classList.remove('hidden');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
+
+            if (pushHash) {
+                if (location.hash !== '#' + pageId) {
+                    history.pushState({ pageId: pageId }, '', '#' + pageId);
+                }
+            }
+
+            updateBreadcrumbs(pageId);
         }
 
-        // Mobile menu toggle logic
-        const menuBtn = document.getElementById('menuBtn');
-        menuBtn.addEventListener('click', () => {
-            const nav = document.querySelector('.md\\:flex');
-            nav.classList.toggle('hidden');
-            nav.classList.toggle('flex-col');
-            nav.classList.toggle('mt-4');
-            nav.classList.toggle('w-full');
+        function toggleMobileMenu() {
+            const nav = document.getElementById('mobile-nav');
+            if (nav) nav.classList.toggle('hidden');
+        }
+
+        window.addEventListener('popstate', () => {
+            const hash = location.hash.replace('#', '') || 'home';
+            showPage(hash, false);
         });
+
+        window.onload = function() {
+            populateMCForms();
+            const initialPage = location.hash.replace('#', '') || 'home';
+            showPage(initialPage, false);
+        };
     </script>
+    <footer class="fun-footer">
+        <div>&copy; ICT Portal &middot; built with <b>&#9749;</b> and a few <b id="fun-bug-ghost">bugs</b></div>
+        <div class="hint mt-1">&uarr;&uarr;&darr;&darr;&larr;&rarr;&larr;&rarr; B A &nbsp;&middot;&nbsp; <span id="fun-foot-bug" style="cursor:pointer">&#128027;</span></div>
+    </footer>
+    <script src="firebase-config.js"></script>
+    <script src="fun.js"></script>
+    <script src="extras.js"></script>
+    <script src="scenes.js"></script>
+    <script src="nav.js"></script>
+    <script src="tour.js"></script>
+    <script src="desktop.js"></script>
+    <script src="pages.js"></script>
+    <script src="cli.js"></script>
+    <script src="board.js"></script>
+<script src="auth.js"></script>
 </body>
 </html>

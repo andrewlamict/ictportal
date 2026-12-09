@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Interactive Lab | ICT Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.6.2/sql-wasm.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Fira+Code:wght@400;500&display=swap');
+        body { font-family: 'Outfit', sans-serif; background-color: #020617; color: #f8fafc; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); transition: all 0.4s ease; }
+        
+        .sql-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+        .sql-table th { background: rgba(16, 185, 129, 0.1); color: #10b981; text-align: left; padding: 10px; border-bottom: 2px solid rgba(16, 185, 129, 0.2); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.7rem; }
+        .sql-table td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #cbd5e1; }
+        
+        .preview-table { border-collapse: collapse; width: 100%; font-size: 0.75rem; }
+        .preview-table th { background: rgba(255, 255, 255, 0.05); color: #94a3b8; text-align: left; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.1); text-transform: uppercase; transition: all 0.3s ease; }
+        .preview-table td { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.05); color: #64748b; transition: all 0.3s ease; }
+
+        /* Highlights */
+        .highlight-card { 
+            border-color: rgba(16, 185, 129, 0.4) !important; 
+            background: rgba(16, 185, 129, 0.04) !important;
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.1);
+        }
+        
+        .highlight-row td { 
+            background: rgba(16, 185, 129, 0.2) !important; 
+            color: #f8fafc !important;
+            border-bottom: 1px solid rgba(16, 185, 129, 0.3) !important;
+        }
+
+        .highlight-column-header {
+            background: rgba(16, 185, 129, 0.3) !important;
+            color: #34d399 !important;
+            box-shadow: inset 0 -2px 0 #10b981;
+        }
+
+        .highlight-column-cell {
+            background: rgba(16, 185, 129, 0.08) !important;
+            color: #e2e8f0 !important;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        
+        .type-pill { font-size: 9px; padding: 1px 6px; border-radius: 4px; font-weight: 800; text-transform: uppercase; margin-left: 8px; }
+        .type-int { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .type-text { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+        
+        .space-warning { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red { 0% { color: #f87171; } 50% { color: #fca5a5; } 100% { color: #f87171; } }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 pb-24">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl font-black tracking-tighter uppercase">SQL <span class="text-emerald-500 text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Class Lab</span></h1>
+                <p class="text-slate-400 text-sm">Secure Terminal Instance v2.9.0</p>
+            </div>
+            <div class="flex gap-2">
+                <button id="sync-btn" onclick="syncExternalData()" class="px-4 py-2 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-400 rounded-xl text-xs font-bold transition border border-indigo-500/30">
+                    <i class="fas fa-satellite mr-2"></i> RE-SYNC
+                </button>
+                <button onclick="resetDatabase()" class="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold transition border border-white/10">
+                    <i class="fas fa-sync-alt mr-2"></i> RESET LOCAL
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div class="space-y-6">
+                <div class="glass p-6 rounded-3xl">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
+                        <i class="fas fa-layer-group"></i> Table Structure
+                    </h3>
+                    <div id="schema-display" class="space-y-6 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
+                        <div class="text-center py-4 opacity-40">Scanning...</div>
+                    </div>
+                </div>
+                
+                <div class="p-4 glass rounded-2xl bg-emerald-500/5 border-emerald-500/20">
+                    <p class="text-[10px] font-bold text-emerald-400 uppercase mb-2">Pro Tip:</p>
+                    <p class="text-[10px] text-slate-400 leading-relaxed">Type <b>SELECT name FROM Students WHERE score > 80</b> to see both columns and specific matching rows glow!</p>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3 space-y-6">
+                <div class="glass rounded-3xl overflow-hidden border-white/10 shadow-2xl">
+                    <div class="bg-white/5 px-6 py-3 border-b border-white/5 flex justify-between items-center">
+                        <span class="text-[10px] font-black uppercase tracking-widest text-emerald-500">Terminal Console</span>
+                        <div class="flex gap-2 items-center">
+                            <span id="sync-status" class="text-[9px] text-slate-500 font-bold uppercase">Ready</span>
+                            <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                        </div>
+                    </div>
+                    <textarea id="sql-editor" class="w-full h-40 bg-transparent p-6 font-mono text-sm text-slate-200 transition outline-none focus:bg-emerald-500/[0.01]" spellcheck="false" placeholder="Enter SQL commands (e.g. SELECT FirstName FROM Persons WHERE City = 'London')..."></textarea>
+                    <div class="p-4 bg-white/5 border-t border-white/5 flex justify-end">
+                        <button onclick="runQuery()" class="px-10 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/30 active:scale-95">
+                            <i class="fas fa-play mr-2"></i> Execute
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl overflow-hidden min-h-[250px] flex flex-col">
+                    <div class="bg-white/5 px-6 py-3 border-b border-white/5 flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">Query Result</span>
+                        <span id="row-count" class="text-[10px] font-bold text-emerald-500/60 hidden uppercase">0 RECORDS FOUND</span>
+                    </div>
+                    <div id="result-container" class="p-0 overflow-x-auto custom-scrollbar flex-grow bg-slate-900/40">
+                        <div class="flex flex-col items-center justify-center h-full py-16 text-slate-600">
+                            <i class="fas fa-terminal text-3xl mb-4 opacity-20"></i>
+                            <p class="text-xs font-bold uppercase tracking-widest opacity-40">Awaiting Command Input...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-12 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                <h2 class="text-xl font-black uppercase tracking-tight text-slate-300 flex items-center gap-3">
+                    <i class="fas fa-database text-emerald-500"></i> Public Data Preview
+                </h2>
+            </div>
+            <div id="full-database-preview" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+    </div>
+
+    <div id="error-toast" class="fixed bottom-8 right-8 glass border-rose-500/30 px-6 py-4 rounded-2xl hidden z-[100] shadow-2xl">
+        <div class="flex items-center gap-3 text-rose-400">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span id="error-message" class="text-xs font-bold uppercase tracking-tight"></span>
+        </div>
+    </div>
+
+    <script>
+        let db;
+        let sqlEngine;
+        let highlightedTable = null;
+        let highlightedRows = []; // Now stores the stringified values of the specific records returned
+        let highlightedColumns = [];
+
+        const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1fq0efVjacm6sDqa48SFyN0vD1sZH7efnq-0vzH4zfH8/export?format=csv";
+        
+        async function init() {
+            try {
+                sqlEngine = await initSqlJs({
+                    locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.6.2/${file}`
+                });
+                db = new sqlEngine.Database();
+                createDefaultTable();
+                await syncExternalData();
+                refreshUI();
+            } catch (err) {
+                showError("Engine error: " + err.message);
+            }
+        }
+
+        async function syncExternalData() {
+            const status = document.getElementById('sync-status');
+            status.innerText = "Syncing...";
+            try {
+                const response = await fetch(GOOGLE_SHEET_URL);
+                const csvText = await response.text();
+                const workbook = XLSX.read(csvText, { type: 'string' });
+                const rawData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                
+                let cloudDataBuffer = rawData.filter(row => {
+                    const classVal = String(row.class || row.Class || "").trim();
+                    return classVal === "3Ft" || classVal === "3Hn";
+                });
+                
+                if (cloudDataBuffer.length > 0) {
+                    const columns = Object.keys(cloudDataBuffer[0]);
+                    db.run("DROP TABLE IF EXISTS hidden;");
+                    const colDef = columns.map(c => `"${c}" TEXT`).join(", ");
+                    db.run(`CREATE TABLE hidden (${colDef});`);
+                    
+                    cloudDataBuffer.forEach(row => {
+                        const vals = columns.map(c => `'${String(row[c]).replace(/'/g, "''")}'`).join(", ");
+                        db.run(`INSERT INTO hidden VALUES (${vals});`);
+                    });
+                }
+            } catch (err) {
+                console.error("Sync Failure:", err);
+            } finally {
+                status.innerText = "Ready";
+                refreshUI();
+            }
+        }
+
+        function createDefaultTable() {
+            db.run(`
+                CREATE TABLE Students (id INTEGER, name TEXT, class TEXT, score INTEGER);
+                INSERT INTO Students VALUES (1, 'Alice', '2A', 85), (2, 'Bob', '2A', 72), (3, 'Charlie', '2B', 94);
+            `);
+        }
+
+        function refreshUI() {
+            updateSchemaDisplay();
+            updateFullDatabasePreview();
+        }
+
+        function updateSchemaDisplay() {
+            const schemaDisplay = document.getElementById('schema-display');
+            if (!db) return;
+            try {
+                const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'hidden'");
+                if (tables.length === 0 || !tables[0].values.length) {
+                    schemaDisplay.innerHTML = `<p class="text-xs text-slate-500 italic">No visible tables.</p>`;
+                    return;
+                }
+                let html = '';
+                tables[0].values.forEach(row => {
+                    const tableName = row[0];
+                    const cols = db.exec(`PRAGMA table_info(${tableName})`);
+                    html += `
+                        <div class="bg-white/5 rounded-2xl p-4 border border-white/5">
+                            <div class="text-[11px] font-black uppercase text-emerald-400 mb-3 flex items-center justify-between">
+                                <span>${tableName}</span>
+                                <i class="fas fa-table opacity-30"></i>
+                            </div>
+                            <div class="space-y-2">
+                    `;
+                    cols[0].values.forEach(c => {
+                        const type = (c[2] || 'TEXT').toLowerCase();
+                        const typeClass = type.includes('int') ? 'type-int' : 'type-text';
+                        html += `
+                            <div class="flex items-center justify-between border-b border-white/5 last:border-0 pb-1">
+                                <span class="text-xs font-medium text-slate-300">${c[1]}</span>
+                                <span class="type-pill ${typeClass}">${type}</span>
+                            </div>
+                        `;
+                    });
+                    html += `</div></div>`;
+                });
+                schemaDisplay.innerHTML = html;
+            } catch (e) { console.error(e); }
+        }
+
+        function updateFullDatabasePreview() {
+            const container = document.getElementById('full-database-preview');
+            if (!db) return;
+            try {
+                const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'hidden'");
+                
+                let html = '';
+                tables[0]?.values.forEach(row => {
+                    const tableName = row[0];
+                    const tableInfo = db.exec(`PRAGMA table_info(${tableName})`);
+                    const tableData = db.exec(`SELECT * FROM ${tableName}`);
+                    
+                    const isTableHighlighted = highlightedTable === tableName.toLowerCase();
+                    const cardClass = isTableHighlighted ? 'highlight-card' : '';
+
+                    html += `
+                        <div class="glass p-5 rounded-3xl border-white/5 overflow-hidden transition-all duration-500 ${cardClass}">
+                            <h4 class="text-[10px] font-black uppercase ${isTableHighlighted ? 'text-emerald-400' : 'text-slate-500'} mb-3 tracking-widest flex items-center gap-2">
+                                <i class="fas ${isTableHighlighted ? 'fa-bolt animate-pulse' : 'fa-eye'}"></i> ${tableName}
+                            </h4>
+                            <div class="overflow-x-auto custom-scrollbar">
+                    `;
+
+                    html += `<table class="preview-table"><thead><tr>`;
+                    const columns = tableInfo[0].values.map(v => v[1]);
+                    columns.forEach(col => {
+                        const isColHighlighted = isTableHighlighted && (highlightedColumns.includes('*') || highlightedColumns.includes(col.toLowerCase()));
+                        const colClass = isColHighlighted ? 'highlight-column-header' : '';
+                        html += `<th class="${colClass}">${isColHighlighted ? '<i class="fas fa-check-circle mr-1"></i>' : ''}${col}</th>`;
+                    });
+                    html += `</tr></thead><tbody>`;
+
+                    if (tableData.length > 0) {
+                        tableData[0].values.forEach(valRow => {
+                            // Check if this row (as a whole) exists in our result set to apply the "WHERE" row highlight
+                            // We stringify for deep equality check
+                            const isRowHighlighted = isTableHighlighted && highlightedRows.some(hr => 
+                                JSON.stringify(hr) === JSON.stringify(valRow)
+                            );
+                            
+                            html += `<tr class="${isRowHighlighted ? 'highlight-row' : ''}">`;
+                            valRow.forEach((v, idx) => {
+                                const colName = columns[idx].toLowerCase();
+                                const isColHighlighted = isTableHighlighted && (highlightedColumns.includes('*') || highlightedColumns.includes(colName));
+                                const cellClass = isColHighlighted ? 'highlight-column-cell' : '';
+
+                                let content = v === null ? '' : String(v);
+                                if (content !== content.trim()) {
+                                    content = `<span class="bg-rose-500/20 rounded px-1" title="Has leading/trailing spaces">"${content}"</span>`;
+                                }
+                                html += `<td class="${cellClass}">${content}</td>`;
+                            });
+                            html += `</tr>`;
+                        });
+                    } else {
+                        html += `<tr><td colspan="${columns.length}" class="py-4 text-center italic opacity-20 text-[10px]">No Data in Table</td></tr>`;
+                    }
+                    
+                    html += `</tbody></table></div></div>`;
+                });
+
+                container.innerHTML = html || `<div class="col-span-full py-10 glass rounded-3xl text-center text-slate-600 text-xs font-bold italic">No tables created yet</div>`;
+            } catch (e) { console.error(e); }
+        }
+
+        function resetDatabase() {
+            if (!sqlEngine) return;
+            db = new sqlEngine.Database();
+            createDefaultTable();
+            syncExternalData();
+            highlightedTable = null;
+            highlightedRows = [];
+            highlightedColumns = [];
+            showError("Database Cleared", false);
+            refreshUI();
+        }
+
+        function runQuery() {
+            if (!db) return;
+            const sqlRaw = document.getElementById('sql-editor').value.trim();
+            const container = document.getElementById('result-container');
+            const rowCountLabel = document.getElementById('row-count');
+            hideError();
+            if (!sqlRaw) return;
+
+            // Reset highlights
+            highlightedColumns = [];
+            highlightedTable = null;
+            highlightedRows = [];
+
+            // Detect table and columns for visual feedback
+            const selectRegex = /SELECT\s+(.*?)\s+FROM\s+["']?(\w+)["']?/i;
+            const match = sqlRaw.match(selectRegex);
+            if (match) {
+                const colsPart = match[1].trim();
+                const tableName = match[2].trim();
+                highlightedTable = tableName.toLowerCase();
+                
+                if (colsPart === '*') {
+                    highlightedColumns = ['*'];
+                } else {
+                    // Handle comma separated columns, stripping potential quotes
+                    highlightedColumns = colsPart.split(',').map(c => c.trim().replace(/["']/g, "").toLowerCase());
+                }
+            }
+
+            try {
+                const results = db.exec(sqlRaw);
+
+                // If it's a SELECT query, we want to find out WHICH rows match the WHERE clause
+                // for the "Public Data Preview" highlight.
+                if (highlightedTable) {
+                    try {
+                        // Extract the WHERE clause if it exists
+                        const wherePart = sqlRaw.toUpperCase().includes("WHERE") 
+                            ? sqlRaw.substring(sqlRaw.toUpperCase().indexOf("WHERE")) 
+                            : "";
+                        
+                        // We run a "shadow" query that gets the WHOLE row (SELECT *) 
+                        // but keeps the user's WHERE logic. This lets us know which 
+                        // full rows to highlight in the preview.
+                        const shadowQuery = `SELECT * FROM ${highlightedTable} ${wherePart}`;
+                        const shadowResult = db.exec(shadowQuery);
+                        if (shadowResult.length > 0) {
+                            highlightedRows = shadowResult[0].values;
+                        }
+                    } catch (shadowErr) {
+                        console.warn("Could not calculate row highlights:", shadowErr);
+                    }
+                }
+
+                refreshUI();
+
+                let dataResult = null;
+                for (let i = results.length - 1; i >= 0; i--) {
+                    if (results[i].columns && results[i].columns.length > 0) {
+                        dataResult = results[i];
+                        break;
+                    }
+                }
+
+                if (!dataResult) {
+                    const changes = db.getRowsModified();
+                    container.innerHTML = `
+                        <div class="flex flex-col items-center justify-center h-full py-16 text-emerald-500/60 text-center">
+                            <i class="fas fa-check-circle text-4xl mb-4"></i>
+                            <p class="text-xs font-bold uppercase tracking-widest">Command Successful</p>
+                            <p class="text-[10px] mt-2 opacity-60">Rows affected: ${changes}</p>
+                        </div>`;
+                    rowCountLabel.classList.add('hidden');
+                    return;
+                }
+
+                const columns = dataResult.columns;
+                const values = dataResult.values;
+
+                if (values.length === 0) {
+                    let spaceWarning = "";
+                    if (highlightedTable) {
+                        try {
+                            const allData = db.exec(`SELECT * FROM ${highlightedTable}`);
+                            if (allData.length > 0) {
+                                let hasSpacedData = false;
+                                allData[0].values.forEach(r => {
+                                    r.forEach(val => {
+                                        if (typeof val === 'string' && val !== val.trim()) hasSpacedData = true;
+                                    });
+                                });
+                                if (hasSpacedData) {
+                                    spaceWarning = `
+                                        <div class="mt-4 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl space-warning">
+                                            <p class="text-[10px] font-black uppercase"><i class="fas fa-exclamation-circle"></i> Hidden Space Detected!</p>
+                                            <p class="text-[9px] mt-1 opacity-80">Some data in your table has extra spaces (e.g. ' Ericksen ' instead of 'Ericksen'). Check your INSERT quotes!</p>
+                                        </div>`;
+                                }
+                            }
+                        } catch(e) {}
+                    }
+
+                    container.innerHTML = `
+                        <div class="flex flex-col items-center justify-center h-full py-16 text-slate-500">
+                            <i class="fas fa-search text-4xl mb-4 opacity-20"></i>
+                            <p class="text-xs font-bold uppercase tracking-widest">No matching records found</p>
+                            ${spaceWarning}
+                        </div>`;
+                    rowCountLabel.innerText = "0 RECORDS";
+                    rowCountLabel.classList.remove('hidden');
+                    return;
+                }
+
+                let tableHtml = `<table class="sql-table"><thead><tr>`;
+                columns.forEach(col => tableHtml += `<th>${col}</th>`);
+                tableHtml += `</tr></thead><tbody>`;
+                values.forEach(row => {
+                    tableHtml += `<tr>`;
+                    row.forEach(val => tableHtml += `<td>${val === null ? '<span class="italic opacity-20">null</span>' : val}</td>`);
+                    tableHtml += `</tr>`;
+                });
+                tableHtml += `</tbody></table>`;
+                
+                container.innerHTML = tableHtml;
+                rowCountLabel.innerText = `${values.length} RECORDS RETURNED`;
+                rowCountLabel.classList.remove('hidden');
+
+            } catch (err) {
+                showError(err.message);
+                container.innerHTML = `<div class="flex flex-col items-center justify-center h-full py-16 text-rose-500/40"><i class="fas fa-bug text-4xl mb-4"></i><p class="text-[10px] font-bold uppercase tracking-widest text-center px-6">Error: ${err.message}</p></div>`;
+                rowCountLabel.classList.add('hidden');
+                refreshUI();
+            }
+        }
+
+        function showError(msg, isError = true) {
+            const toast = document.getElementById('error-toast');
+            const msgEl = document.getElementById('error-message');
+            msgEl.innerText = msg;
+            toast.className = `fixed bottom-8 right-8 glass px-6 py-4 rounded-2xl z-[100] transition-all flex items-center gap-3 border ${isError ? 'border-rose-500/30 text-rose-400' : 'border-emerald-500/30 text-emerald-400'}`;
+            toast.classList.remove('hidden');
+            setTimeout(hideError, 4000);
+        }
+
+        function hideError() { document.getElementById('error-toast')?.classList.add('hidden'); }
+        window.onload = init;
+    </script>
+<script src="nav.js"></script>
+</body>
+</html>
